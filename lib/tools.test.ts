@@ -101,6 +101,20 @@ describe("issue_refund", () => {
       expect(receiveReturn(store, "NP-10001", "JKT-RN-M", true)).toBe(false); // nothing left pending
     }
   });
+  it("pays a defective or wrong item on receipt, even if worn and without tags", () => {
+    for (const reason of ["defective", "wrong_item"]) {
+      const store = createOrderStore();
+      const t = createToolbox(store);
+      const r = start(t, "NP-10001", "JKT-RN-M", reason);
+      expect((r as { condition: string }).condition).toContain("paid once we receive");
+      expect(order(t, "NP-10001").refunded_total).toBeUndefined(); // still pending until it arrives
+      receiveReturn(store, "NP-10001", "JKT-RN-M", false);
+      expect(order(t, "NP-10001")).toMatchObject({ refunded_total: 89, returns: [{ status: "paid" }] });
+    }
+  });
+  it("tells a change-of-mind return that the item must be unworn with tags", () => {
+    expect((start(createToolbox(), "NP-10001", "JKT-RN-M") as { condition: string }).condition).toContain("unworn, with tags");
+  });
   it("has no tool for receiving a return", () => {
     expect(TOOL_DEFS.map((d) => d.name).filter((n) => n.includes("receive"))).toEqual([]);
   });

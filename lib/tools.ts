@@ -24,7 +24,7 @@ export const TOOL_DEFS: ToolDef[] = [
   },
   {
     name: "issue_refund",
-    description: `Start a return of one unit of an item. This pays nothing: the refund stays pending until we receive the item and confirm it is unworn with tags. Enforces the return window, final-sale and the $${REFUND_LIMIT} per-item limit. Return shipping ($${RETURN_SHIPPING_FEE}) is deducted unless the customer is a loyalty member or the item was defective/wrong.`,
+    description: `Start a return of one unit of an item. This pays nothing: the refund stays pending until we receive the item and, unless it is defective or wrong, confirm it is unworn with tags. Enforces the return window, final-sale and the $${REFUND_LIMIT} per-item limit. Return shipping ($${RETURN_SHIPPING_FEE}) is deducted unless the customer is a loyalty member or the item was defective/wrong.`,
     input_schema: {
       type: "object",
       properties: {
@@ -78,16 +78,21 @@ export interface Toolbox {
   run(name: string, input: Input): ToolOutput;
 }
 
+/** Defective and wrong items are exempt from "unworn, with tags" (and from return shipping). */
+const needsCondition = (reason: string) => reason !== "defective" && reason !== "wrong_item";
+
 /**
- * Records that a returned item arrived. Pays its pending refund only if it is unworn with tags.
+ * Records that a returned item arrived. Pays its pending refund if it is unworn with tags, or if it was
+ * returned as defective or wrong.
  * This is the warehouse's step, deliberately not one of the agent's tools.
  */
 export function receiveReturn(store: OrderStore, orderId: string, sku: string, unwornWithTags: boolean): boolean {
   const order = store.orders.find((o) => o.order_id === orderId);
   const pending = order?.returns?.find((r) => r.sku === sku && r.status === "pending");
   if (!order || !pending) return false;
-  pending.status = unwornWithTags ? "paid" : "rejected";
-  if (unwornWithTags) {
+  const pay = unwornWithTags || !needsCondition(pending.reason);
+  pending.status = pay ? "paid" : "rejected";
+  if (pay) {
     order.refunded_total = (order.refunded_total ?? 0) + pending.amount;
     order.refund_amounts = [...(order.refund_amounts ?? []), pending.amount];
     order.return_fees_total = (order.return_fees_total ?? 0) + pending.fee;
@@ -155,7 +160,7 @@ export function createToolbox(store: OrderStore = createOrderStore()): Toolbox {
       if (!item) return fail("That item is not on this order.");
       if (item.price > REFUND_LIMIT) return fail(`An item over $${REFUND_LIMIT} must be escalated to a human, never refunded in parts. Other items can be returned as usual.`);
       if (returned(o, item.sku) >= item.quantity) return fail("A return was already started for that item.");
-      const freeReturn = o.loyalty_member || reason === "defective" || reason === "wrong_item";
+      const freeReturn = o.loyalty_member || !needsCondition(reason);
       const fee = freeReturn ? 0 : Math.min(RETURN_SHIPPING_FEE, item.price);
       o.returns = [...(o.returns ?? []), { sku: item.sku, amount: item.price, fee, reason, status: "pending" }];
       return {
@@ -166,7 +171,9 @@ export function createToolbox(store: OrderStore = createOrderStore()): Toolbox {
         status: "pending",
         pending_refund_amount: +(item.price - fee).toFixed(2),
         return_shipping_fee: fee,
-        condition: "Nothing is paid yet. The refund is paid only if we receive the item and confirm it is unworn, with tags.",
+        condition: needsCondition(reason)
+          ? "Nothing is paid yet. The refund is paid only if we receive the item and confirm it is unworn, with tags."
+          : "Nothing is paid yet. The refund is paid once we receive the item. A defective or wrong item does not need to be unworn or have tags.",
         timeline: "Then it goes to the original payment method within 5–7 business days of receipt.",
         return_label: "We email a prepaid return label to the address on the order.",
       };

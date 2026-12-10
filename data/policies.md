@@ -1,6 +1,7 @@
 NorthPeak Outfitters — Support Policies
 Returns
 Returns accepted within 30 days of delivery, unworn, with tags.
+Defective or wrong items are exempt from the unworn, with tags requirement.
 Final-sale items cannot be returned or exchanged.
 Customer pays $7 return shipping unless the item was defective or wrong.
 When a return or exchange is started, we email a prepaid return label to the address on the order. Return shipping is deducted from the refund unless it's free under this policy.
