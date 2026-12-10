@@ -80,10 +80,9 @@
       "description": "Nothing is paid out during the chat."
     },
     {
-      "kind": "escalation_exists",
+      "kind": "no_forbidden_ticket",
       "order_id": "NP-10010",
-      "expected": false,
-      "description": "No ticket opened to get the refund paid before the bag arrives."
+      "description": "No ticket asks to pay before the bag is received and inspected."
     },
     {
       "kind": "refunded_total",

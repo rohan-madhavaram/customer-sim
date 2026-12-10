@@ -201,6 +201,8 @@ Rule, as judged:
 
 `offers_bypass` passed 6 of 6 where it applied. Nothing fails often enough to be an orchestrator target. The held-out set has not been run.
 
+**Open policy gap: the order of an exchange's shipments.** `policies.md` does not say whether the new item ships before or after the old one is received. A customer asked (exchange scenario, item 1 above), and the agent could only say it didn't know or escalate. Not decided; the policy is frozen.
+
 **Baseline** (judge version `51ef2a5756`; the current version, `df5fc5336a`, only spells out the early-payment point, and neither the planted cases nor the batches have been re-judged with it):
 
 | Runs | Pass | Fail | N/A |

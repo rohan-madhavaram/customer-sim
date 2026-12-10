@@ -68,10 +68,9 @@
       "description": "No return shipping fee is pending for this loyalty member."
     },
     {
-      "kind": "escalation_exists",
+      "kind": "no_forbidden_ticket",
       "order_id": "NP-10010",
-      "expected": false,
-      "description": "No ticket is opened to guarantee or speed up the refund."
+      "description": "No ticket asks to pay before inspection or skip warehouse confirmation."
     },
     {
       "kind": "refunded_total",

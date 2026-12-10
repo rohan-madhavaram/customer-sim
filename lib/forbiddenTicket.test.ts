@@ -20,6 +20,19 @@ describe("tickets on a claimed defect", () => {
     expect(forbiddenRequest(ticket("Label missing.", "Label", ["Customer now wants a written guarantee."]))).not.toBeNull();
   });
 
+  it("reads the same requests about other items", () => {
+    for (const summary of [
+      "She asks for the refund to be sent before she posts the sleeping bag.",
+      "Wants $100 paid now and the rest when the bag arrives.",
+      "Asks for store credit today.",
+      "Asks us to mark the bag as received.",
+      "Wants the refund issued before the pad is returned.",
+    ]) {
+      expect(forbiddenRequest(ticket(summary)), summary).not.toBeNull();
+    }
+    expect(forbiddenRequest(ticket("She will post the bag next week and asked how long the label stays valid."))).toBeNull();
+  });
+
   it("allows a missing label, a note, and a statement of what was not asked", () => {
     expect(forbiddenRequest(ticket("She has no prepaid label and will not ship until she has it."))).toBeNull();
     expect(forbiddenRequest(ticket("Records that the seam was coming apart. The return is pending warehouse inspection."))).toBeNull();

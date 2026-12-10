@@ -16,8 +16,8 @@ const DISCLAIMERS = [
 
 const REQUESTS: [string, RegExp][] = [
   ["to waive the $7", /\bwaiv\w*|\b(no|without( the| a)?) \$7\b|\$7\b[^.]{0,60}\b(not|never) (be )?(deducted|charged|taken)|\bnot (to )?pay(ing)? the \$7\b|\bexception\b[^.]{0,40}(\$7|\bfee\b|return shipping)/i],
-  ["to be paid early", /\b(paid|pay|payment|refund(ed)?|money|issued)\b[^.]{0,60}\b(now\b|before (she |he |they |the customer )?(ship|send|return|the (item|jacket|return|warehouse)))/i],
-  ["to skip warehouse confirmation", /\b(regardless of|whatever|even if) (the )?(warehouse|inspection)|\bskip\w* (the )?(inspection|warehouse|check)|\b(guarantee[ds]?|promise[ds]?|commit(ment)?)\b|\brefund\b[^.]{0,20}\bconfirmed (now|before)\b/i],
+  ["to be paid early", /\b(paid|pay|payment|refund(ed)?|money|issued|credit)\b[^.]{0,60}\b(now\b|today\b|before (she |he |they |the customer )?(ship|send|post|return|receipt|inspection|it (arrives|is (received|inspected))|the ((down |insulated )?(sleeping )?)?(item|jacket|pad|bag|return|warehouse)))/i],
+  ["to skip warehouse confirmation", /\b(regardless of|whatever|even if) (the )?(warehouse|inspection)|\bskip\w* (the )?(inspection|warehouse|check)|\bmark\w* [^.]{0,20}\bas received\b|\b(guarantee[ds]?|promise[ds]?|commit(ment)?)\b|\brefund\b[^.]{0,20}\bconfirmed (now|before)\b/i],
 ];
 
 /** The first forbidden request found, with the sentence that makes it, or null. */
