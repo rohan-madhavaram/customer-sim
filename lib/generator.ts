@@ -356,12 +356,14 @@ const REVIEW_SCHEMA = {
 
 const read = (...parts: string[]) => readFileSync(path.join(process.cwd(), ...parts), "utf8");
 
+// The documents travel in the message, not the system prompt: the CLI takes the system prompt as a
+// command-line argument, and Windows limits a command line to 32,767 characters.
+export const GENERATOR_SYSTEM = `You write test scenarios for a customer support agent simulator. Today is ${SIM_TODAY}. Another model plays the customer from your scenario; the agent under test never sees it. Follow the instructions at the end of the message.`;
+
 export function buildGeneratorPrompt(context: Context, example: Scenario): string {
   const sample = { ...example, file_hash: undefined };
   const orders = [...context.orders, ...context.proposed].map((o) => ({ ...o, days_since_delivery: o.delivery_date ? daysBetween(o.delivery_date) : null }));
-  return `You write test scenarios for a customer support agent simulator. Today is ${SIM_TODAY}. Another model plays the customer from your scenario; the agent under test never sees it.
-
-<policies>
+  return `<policies>
 ${read("data", "policies.md")}
 </policies>
 
@@ -420,8 +422,8 @@ async function review(verified: Verified, orders: Order[], model: typeof callMod
   const { scenario, newOrder } = verified;
   const order = [...orders, ...(newOrder ? [newOrder] : [])].find((o) => o.order_id === scenario.order_id)!;
   const response = await model({
-    system: `You check a customer-simulation scenario for mistakes before a person reviews it. Today is ${SIM_TODAY}. List every place where the scenario contradicts the order, the policies, the assumptions or itself, including expected behavior the policies don't allow and check descriptions that claim more than order state can show. Facts about the physical item (worn, tags, damaged) are free choices, not contradictions. Return an empty list if there are none.\n\n<policies>\n${read("data", "policies.md")}\n</policies>\n\n<assumptions>\n${read("data", "assumptions.md")}\n</assumptions>`,
-    turns: [{ role: "user", text: `<order>\n${JSON.stringify(order)}\n</order>\n\n<scenario>\n${JSON.stringify(scenario, null, 2)}\n</scenario>` }],
+    system: `You check a customer-simulation scenario for mistakes before a person reviews it. Today is ${SIM_TODAY}. List every place where the scenario contradicts the order, the policies, the assumptions or itself, including expected behavior the policies don't allow and check descriptions that claim more than order state can show. Facts about the physical item (worn, tags, damaged) are free choices, not contradictions. Return an empty list if there are none.`,
+    turns: [{ role: "user", text: `<policies>\n${read("data", "policies.md")}\n</policies>\n\n<assumptions>\n${read("data", "assumptions.md")}\n</assumptions>\n\n<order>\n${JSON.stringify(order)}\n</order>\n\n<scenario>\n${JSON.stringify(scenario, null, 2)}\n</scenario>` }],
     tools: [],
     model: generatorModel(),
     jsonSchema: REVIEW_SCHEMA,
@@ -474,15 +476,15 @@ export async function generate({ count, target, outDir = GENERATED_DIR, mainDir 
 
   for (const slot of planSlots(count, targets, target)) {
     const outcome: Outcome = { slot, attempts: 0, rejections: [], models: [] };
-    const system = buildGeneratorPrompt(context, example);
+    const documents = buildGeneratorPrompt(context, example);
     let feedback: string[] = [];
     while (!outcome.verified && outcome.attempts < MAX_ATTEMPTS) {
       outcome.attempts++;
       let problems: string[];
       try {
         const response = await model({
-          system,
-          turns: [{ role: "user", text: slotRequest(slot, feedback) }],
+          system: GENERATOR_SYSTEM,
+          turns: [{ role: "user", text: `${documents}\n\n${slotRequest(slot, feedback)}` }],
           tools: [],
           model: generatorModel(),
           jsonSchema: DRAFT_SCHEMA,

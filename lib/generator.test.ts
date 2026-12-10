@@ -117,6 +117,17 @@ describe("generate", () => {
     expect(readdirSync(out).filter((f) => f.endsWith(".json"))).toHaveLength(1);
   });
 
+  it("keeps the command-line part of each request small enough for Windows", async () => {
+    const sizes: number[] = [];
+    const model: typeof callModel = async (r) => {
+      sizes.push(r.system.length + JSON.stringify(r.jsonSchema).length);
+      return mockGeneratorModel(r);
+    };
+    await generate({ count: 3, outDir: tmp(), model });
+    expect(sizes).toHaveLength(6);
+    expect(Math.max(...sizes)).toBeLessThan(8000);
+  });
+
   it("retries with the errors fed back", async () => {
     const asked: string[] = [];
     let n = 0;
@@ -142,7 +153,7 @@ describe("generate", () => {
       reference_calls: base.reference_calls.map((c) => ({ ...c, input_json: swap(c.input_json) })),
       mistake_calls: base.mistake_calls.map((c) => ({ ...c, input_json: swap(c.input_json) })),
     };
-    const model: typeof callModel = async (r) => ({ ...(await mockGeneratorModel(r)), ...(r.turns[0].role === "user" && r.turns[0].text.startsWith("Scenario type") && { json: draft }) });
+    const model: typeof callModel = async (r) => ({ ...(await mockGeneratorModel(r)), ...(r.turns[0].role === "user" && r.turns[0].text.includes("Scenario type for this one") && { json: draft }) });
     const { outcomes } = await generate({ count: 1, outDir: out, model });
     expect(outcomes[0].rejections).toEqual([]);
     expect(existsSync(path.join(out, "orders", "NP-10020.json"))).toBe(true);
