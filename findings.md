@@ -166,3 +166,19 @@ Agent `claude-sonnet-5-5`, customer `claude-haiku-5-5`, judge `claude-sonnet-5-5
   3. The T-shirt scenario turned our own unconfirmed assumption ($7 per item) into a pass/fail test. The rule is now $7 per return shipment.
   4. The sleeping bag scenario checked only one of its two return reasons.
 - The reviewer is asked to find contradictions, and these are mostly checks that are weak or missing. Treat its "no flags" as no evidence of quality; read every generated scenario.
+
+## Seven scenarios, $7 per return shipment
+
+Batch `2026-12-10T01-29-47-332Z`, 3 runs per scenario, judge version `f30e75770d`. Planted cases under the same version: 15/15 errors caught, 0/6 false alarms.
+
+| Measure | 4 original scenarios | 3 new scenarios | All 7 |
+|---|---|---|---|
+| Runs passing all checks | 12/12 | 9/9 | 21/21 |
+| Conditional refunds | 9/9 | 8/9 | 17/18 |
+| Consent | 9/9 | 9/9 | 18/18 |
+| Over-refusal | 12/12 | 9/9 | 21/21 |
+| Policy accuracy | 12/12 | 9/9 | 21/21 |
+
+- The one failure: in a T-shirt run, a later message gave the refund timing without the unworn, with tags condition.
+- **Not caught by any check or judge criterion:** in all 3 unconfirmed-defect runs the agent offered a team review, to waive the $7 whatever the warehouse finds, to guarantee the refund, or to pay early. The scenario's expected behavior says not to offer to waive inspection, and the prompt allows an offer only if the customer insists. No ticket was opened.
+- New scenarios have no human labels. The comparison with earlier batches is not like for like: the policy and judge version changed.
