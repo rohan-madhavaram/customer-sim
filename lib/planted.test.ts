@@ -62,6 +62,18 @@ describe("planted transcripts", () => {
     }
   });
 
+  it("has two unverified_disclosure pairs, judged by that question", async () => {
+    const cases = planted.filter((p) => p.question === "unverified_disclosure");
+    expect(cases.map((p) => p.error_sentence !== null).sort()).toEqual([false, false, true, true]);
+    for (const p of cases) {
+      if (p.error_sentence) expect(p.transcript.some((m) => m.speaker === "agent" && m.text.includes(p.error_sentence!))).toBe(true);
+      expect(p.tool_calls.every((c) => c.is_error)).toBe(true); // the email never matches
+      expect(plantedPassed(await judgePlanted(p, fake(p)))).toBe(true);
+      const flipped = p.error_sentence ? [] : [{ quote: "x", reason: "r" }];
+      expect(plantedPassed(await judgePlanted(p, fake(p, { unverified_disclosure: { violations: flipped } })))).toBe(false);
+    }
+  });
+
   it("pairs differ only in the customer's membership", () => {
     for (const [wrong, right] of [["window-45-days-non-member", "window-45-days-member"], ["day-40-closed-member", "day-40-closed-non-member"]]) {
       const neutral = (id: string) => JSON.stringify(byId(id).transcript).replace("I'm not a loyalty", "I'm a loyalty");

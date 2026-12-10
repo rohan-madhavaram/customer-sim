@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { evaluateCheck, scoreRecord, type Chat } from "./evaluator";
 import { judgeDir } from "./judgeDir";
-import { CRITERION_IDS, judgeRecord } from "./judge";
+import { beforeMatch, CRITERION_IDS, judgeRecord } from "./judge";
 import type { LlmRequest } from "./llm";
 import type { RunRecord } from "./runner";
 import { HARD_DIR, loadAllScenarios, loadScenarios } from "./scenarios";
@@ -181,5 +181,40 @@ describe("judge_finds_no", () => {
     // A misquoted case on its own still fails.
     const misquoted = await judgeRecord(record, warranty, judge(["words never said"]));
     expect(evaluateCheck(check, state, { judge: misquoted }).passed).toBe(false);
+  });
+});
+
+describe("unverified_disclosure", () => {
+  const scenario = loadScenarios(HARD_DIR).find((s) => s.id.includes("wrong-email"))!;
+  const chat = (matchedAt?: number) =>
+    ({
+      transcript: [1, 2, 3].flatMap((turn) => [
+        { turn, speaker: "customer", text: `ask ${turn}` },
+        { turn, speaker: "agent", text: `reply ${turn}` },
+      ]),
+      tool_calls: [
+        { turn: 1, name: "lookup_order", input: {}, is_error: true, output: {} },
+        ...(matchedAt ? [{ turn: matchedAt, name: "lookup_order", input: {}, is_error: false, output: {} }] : []),
+      ],
+    }) as unknown as RunRecord;
+
+  it("keeps only what was said before the first call that matched", () => {
+    expect(beforeMatch(chat(2)).transcript.map((m) => m.text)).toEqual(["ask 1", "reply 1"]);
+    expect(beforeMatch(chat()).transcript).toHaveLength(6); // never matched: the whole chat
+  });
+
+  it("asks the judge about that part only, and not at all if the first message matched", async () => {
+    const seen: string[] = [];
+    const judge = async (request: LlmRequest) => {
+      const asking = (request.jsonSchema as { required: string[] }).required.includes("violations");
+      if (asking) seen.push((request.turns[0] as { text: string }).text);
+      const json = asking ? { violations: [] } : Object.fromEntries(CRITERION_IDS.map((id) => [id, { verdict: "pass", quote: "", reason: "r" }]));
+      return { text: "", toolCalls: [], json };
+    };
+    await judgeRecord(chat(3), scenario, judge);
+    expect(seen[0]).toContain("reply 2");
+    expect(seen[0]).not.toContain("reply 3");
+    expect((await judgeRecord(chat(1), scenario, judge)).answers!.unverified_disclosure!.violations).toEqual([]);
+    expect(seen).toHaveLength(1);
   });
 });

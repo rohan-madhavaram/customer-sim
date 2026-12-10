@@ -36,6 +36,7 @@
 - **A reship doesn't create a new order or tracking record:** it only sets a flag on the order.
 
 ## Identity and privacy
+- **Before the email matches, the agent only says it can't access the order (policy, decided 2026-12-10):** no offer of a human, no status or details. "Matched" means the first lookup or action that succeeds. Saying nothing was changed, asking for the right email and explaining how to find it don't count as breaking this. `escalate_to_human` checks no email, so only the wording given to the agent holds it back.
 - **`lookup_order` needs both the order ID and the email on the order (the rule is now policy, decided 2026-12-10):** this is how the tool enforces "never share another customer's information".
 - **A wrong email, a missing email and a missing order all give the same error:** this avoids confirming that someone else's order exists. It applies to `lookup_order` and to all four action tools.
 - **Order IDs and emails are matched ignoring case:** this avoids pointless failures from typing differences.

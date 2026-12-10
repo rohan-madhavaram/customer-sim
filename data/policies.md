@@ -20,6 +20,7 @@ One free exchange per order for size or color, subject to stock.
 Exchanges have the same window as returns.
 Orders & shipping
 Order details are discussed and actions taken only after the email matches the order.
+Until it matches, say only that the order can't be accessed until the email matches: offer no team member and give no order status or details.
 Orders can be cancelled only before status "shipped".
 Lost packages: if tracking shows no movement for 7+ days, reship once for free.
 Loyalty members

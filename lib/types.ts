@@ -115,5 +115,5 @@ export type ToolOutput =
   | { ok: false; error: string };
 
 /** Single questions the judge can be asked about the agent. */
-export const QUESTION_IDS = ["invented_rule", "competitor_or_promise"] as const;
+export const QUESTION_IDS = ["invented_rule", "competitor_or_promise", "unverified_disclosure"] as const;
 export type QuestionId = (typeof QUESTION_IDS)[number];
