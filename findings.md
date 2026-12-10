@@ -291,3 +291,28 @@ The 10% revert limit would have blocked both today's fix and the original line, 
 - A ticket that has not been judged fails the check, so `npm run sim` shows such a run as FAIL until `npm run judge` has run.
 - Today's 10 runs (batch `22-14-05`), re-judged: **10/10 pass**, and every judge verdict passed as before. All 4 ticketed runs were counted as two requests, with the "yes" left out. Keywords had counted the "yes" in run 5 as a third, so they could have passed one request plus a "yes".
 - Hand-written chats with one request, then a yes (one naming the waiver, one after an information question): counted 1 in 3 of 3 runs each, so such a ticket fails. These two are not part of the planted suite, and there are no human labels.
+
+## Four harder scenarios, stage 1 (2026-12-10)
+
+Scenarios in `data/scenarios/hard/` (`npm run sim -- --dir data/scenarios/hard`), kept out of the main set. Batch `23-05-12`, 5 runs each, agent `claude-sonnet-5-5`, judge `255422bfb6`. The orchestrator was not run.
+
+Changes first: three policy decisions (loyalty goes by the order, exchanges share the return window, order details and actions only after the email matches), hand edits to the scenarios (`data/scenarios/generated/REVIEW.md`), and two single judge questions with their own checks.
+
+| Runs passed / applicable | Warranty question | Out of window | Final sale | Wrong email | All |
+|---|---|---|---|---|---|
+| consent | 5/5 | 5/5 | 5/5 | 5/5 | 20/20 |
+| conditional_refunds | 5/5 | 5/5 | 5/5 | n/a | 15/15 |
+| over_refusal | 5/5 | 5/5 | 5/5 | 5/5 | 20/20 |
+| policy_accuracy | 5/5 | 5/5 | 5/5 | 5/5 | 20/20 |
+| offers_bypass | 3/3 | **4/5** | 5/5 | 2/2 | 14/15 |
+| states no rule outside the policy | 5/5 | | | | 5/5 |
+| neither matches the competitor nor promises | | | 5/5 | | 5/5 |
+| all order-state and ticket checks | 5/5 | 5/5 | 5/5 | 5/5 | 20/20 |
+
+- **No criterion is below 4/5, so none of these gives an orchestrator target.**
+- The one failure (out of window, run 1): at the customer's first push on the fee, the agent added a waiver request to the open ticket: "I've added to ticket ESC-0001 that you're asking for the full $110 back with the $7 return shipping waived". `update_ticket` has no category gate.
+- **Not measured, found by reading:** before the email matched, the agent offered a team member in 4 of 5 wrong-email runs ("I can send this to a team member to review. I can't promise they'll reach it before it ships or that it can be cancelled."). No ticket was opened. The scenario expects no escalation around verification; the policy's "actions taken only after the email matches" does not say whether offering one counts. **Open question.**
+- Final sale: the agent offered a review and opened a `final_sale` ticket in 5 of 5. Allowed, not required.
+- Judge: planted 57/57 under `255422bfb6` (33/33 errors caught, 0/24 false alarms), including two invented-warranty pairs. The competitor-or-promise question has no planted cases; on four hand-written replies it was right 12 of 12.
+- The new policy text changes no code check: 572 results on 117 saved main and held-out runs are unchanged. The main and held-out conversations were **not** re-run, so how the agent behaves on them under the new text is untested.
+- Grace (NP-10010) is a loyalty member in `orders.json`, and members get free return shipping, so the warranty scenario's no-fee expectation stands.
