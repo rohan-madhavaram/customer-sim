@@ -20,9 +20,9 @@
 - **Exchanges are by SKU and a single variant string:** `orders.json` stores no size or color fields, so a variant is just a string like "L" or "Blue".
 - **Stock levels are invented:** "subject to stock" needs data that doesn't exist, so `lib/inventory.ts` holds made-up counts, and an exchange uses up one unit in memory.
 - **A failed exchange doesn't use up the order's one free exchange:** only a successful one counts.
-- **A refund is pending until the item is received, and confirmed unworn with tags unless defective or wrong:** `issue_refund` pays nothing. `receiveReturn` in `lib/tools.ts` pays or rejects it; the agent has no tool for it, and nothing in the simulator calls it during a chat.
-- **Defective or wrong items are exempt from "unworn, with tags" (our decision, now written into `policies.md`):** their refund is paid on receipt. The return window still applies.
-- **"Defective" and "wrong item" are taken on the customer's word:** the agent picks the reason, and nothing checks it on receipt. Saying an item is defective now skips both the $7 fee and the condition check.
+- **A refund is pending until the warehouse receives and inspects the item:** `issue_refund` pays nothing. `receiveReturn` in `lib/tools.ts` pays or rejects it; the agent has no tool for it, and nothing in the simulator calls it during a chat.
+- **Defective or wrong items are exempt from "unworn, with tags" (our decision, now written into `policies.md`):** only once the warehouse confirms the defect. The return window still applies.
+- **A claimed defect counts only if the warehouse confirms it (our decision, now written into `policies.md`):** otherwise it is an ordinary return, with the $7 fee (not for loyalty members) and the unworn, with tags requirement. The simulator has no warehouse: `receiveReturn` is told the finding.
 
 ## Orders and shipping
 - **Cancelling is blocked for `shipped`, `delivered` and `cancelled`, and allowed for any other status:** the policy only says "before shipped", so unknown statuses such as `processing` count as not yet shipped.

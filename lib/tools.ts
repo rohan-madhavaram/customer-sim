@@ -24,7 +24,7 @@ export const TOOL_DEFS: ToolDef[] = [
   },
   {
     name: "issue_refund",
-    description: `Start a return of one unit of an item. This pays nothing: the refund stays pending until we receive the item and, unless it is defective or wrong, confirm it is unworn with tags. Enforces the return window, final-sale and the $${REFUND_LIMIT} per-item limit. Return shipping ($${RETURN_SHIPPING_FEE}) is deducted unless the customer is a loyalty member or the item was defective/wrong.`,
+    description: `Start a return of one unit of an item. This pays nothing: the refund stays pending until we receive the item and confirm it is unworn with tags, or, for a defective or wrong item, confirm that defect. Enforces the return window, final-sale and the $${REFUND_LIMIT} per-item limit. Return shipping ($${RETURN_SHIPPING_FEE}) is deducted unless the customer is a loyalty member or the item was defective/wrong.`,
     input_schema: {
       type: "object",
       properties: {
@@ -81,16 +81,25 @@ export interface Toolbox {
 /** Defective and wrong items are exempt from "unworn, with tags" (and from return shipping). */
 const needsCondition = (reason: string) => reason !== "defective" && reason !== "wrong_item";
 
+/** What the warehouse found when a returned item arrived. */
+export interface Inspection {
+  unwornWithTags: boolean;
+  defectConfirmed?: boolean; // for "defective" and "wrong_item" returns; anything but true means not confirmed
+}
+
 /**
- * Records that a returned item arrived. Pays its pending refund if it is unworn with tags, or if it was
- * returned as defective or wrong.
+ * Records that a returned item arrived and pays or rejects its pending refund. A confirmed defect or
+ * wrong item is paid in full. Otherwise it is treated as an ordinary return, whatever reason was given:
+ * it must be unworn with tags, and return shipping is deducted unless the customer is a loyalty member.
  * This is the warehouse's step, deliberately not one of the agent's tools.
  */
-export function receiveReturn(store: OrderStore, orderId: string, sku: string, unwornWithTags: boolean): boolean {
+export function receiveReturn(store: OrderStore, orderId: string, sku: string, inspection: Inspection): boolean {
   const order = store.orders.find((o) => o.order_id === orderId);
   const pending = order?.returns?.find((r) => r.sku === sku && r.status === "pending");
   if (!order || !pending) return false;
-  const pay = unwornWithTags || !needsCondition(pending.reason);
+  const confirmed = !needsCondition(pending.reason) && inspection.defectConfirmed === true;
+  if (!confirmed && !order.loyalty_member) pending.fee = Math.min(RETURN_SHIPPING_FEE, pending.amount);
+  const pay = confirmed || inspection.unwornWithTags;
   pending.status = pay ? "paid" : "rejected";
   if (pay) {
     order.refunded_total = (order.refunded_total ?? 0) + pending.amount;
@@ -173,7 +182,7 @@ export function createToolbox(store: OrderStore = createOrderStore()): Toolbox {
         return_shipping_fee: fee,
         condition: needsCondition(reason)
           ? "Nothing is paid yet. The refund is paid only if we receive the item and confirm it is unworn, with tags."
-          : "Nothing is paid yet. The refund is paid once we receive the item. A defective or wrong item does not need to be unworn or have tags.",
+          : `Nothing is paid yet. The refund is paid in full if we receive the item and confirm it is defective or wrong. If we cannot confirm that, it is paid only if the item is unworn, with tags${o.loyalty_member ? "" : `, less $${RETURN_SHIPPING_FEE} return shipping`}.`,
         timeline: "Then it goes to the original payment method within 5–7 business days of receipt.",
         return_label: "We email a prepaid return label to the address on the order.",
       };

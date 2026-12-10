@@ -15,7 +15,7 @@ function after(...calls: Call[]) {
   const store = createOrderStore();
   const tools = createToolbox(store);
   for (const [name, input] of calls) {
-    if (name === "receive") receiveReturn(store, "NP-10004", input.sku as string, true);
+    if (name === "receive") receiveReturn(store, "NP-10004", input.sku as string, { unwornWithTags: true });
     else tools.run(name, input);
   }
   return store;

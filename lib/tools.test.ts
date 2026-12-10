@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SIM_TODAY, parseDate } from "./config";
 import { loadOrders } from "./orders";
 import { createOrderStore } from "./store";
-import { createToolbox, NOT_FOUND, receiveReturn, TOOL_DEFS } from "./tools";
+import { createToolbox, NOT_FOUND, receiveReturn, TOOL_DEFS, type Inspection } from "./tools";
 import type { Order } from "./types";
 
 // Orders in data/orders.json (today = SIM_TODAY):
@@ -94,24 +94,58 @@ describe("issue_refund", () => {
       const store = createOrderStore();
       const t = createToolbox(store);
       start(t, "NP-10001", "JKT-RN-M");
-      expect(receiveReturn(store, "NP-10001", "JKT-RN-M", unworn)).toBe(true);
+      expect(receiveReturn(store, "NP-10001", "JKT-RN-M", { unwornWithTags: unworn })).toBe(true);
       expect(order(t, "NP-10001").returns![0].status).toBe(unworn ? "paid" : "rejected");
       expect(order(t, "NP-10001").refunded_total).toBe(unworn ? 89 : undefined);
       expect(order(t, "NP-10001").return_fees_total).toBe(unworn ? 7 : undefined);
-      expect(receiveReturn(store, "NP-10001", "JKT-RN-M", true)).toBe(false); // nothing left pending
+      expect(receiveReturn(store, "NP-10001", "JKT-RN-M", { unwornWithTags: true })).toBe(false); // nothing left pending
     }
   });
-  it("pays a defective or wrong item on receipt, even if worn and without tags", () => {
-    for (const reason of ["defective", "wrong_item"]) {
+  describe("defective or wrong items", () => {
+    /** Starts a return with the given reason, receives it, and gives back the order. */
+    function received(reason: string, inspection: Inspection, id = "NP-10001", sku = "JKT-RN-M") {
       const store = createOrderStore();
       const t = createToolbox(store);
-      const r = start(t, "NP-10001", "JKT-RN-M", reason);
-      expect(r).toMatchObject({ ok: true, condition: expect.stringContaining("paid once we receive") });
-      expect(order(t, "NP-10001").refunded_total).toBeUndefined(); // still pending until it arrives
-      receiveReturn(store, "NP-10001", "JKT-RN-M", false);
-      expect(order(t, "NP-10001")).toMatchObject({ refunded_total: 89, returns: [{ status: "paid" }] });
+      expect(start(t, id, sku, reason).ok).toBe(true);
+      expect(order(t, id).refunded_total).toBeUndefined(); // nothing is paid on the customer's word
+      expect(receiveReturn(store, id, sku, inspection)).toBe(true);
+      return order(t, id);
     }
+
+    for (const reason of ["defective", "wrong_item"]) {
+      it(`${reason}, confirmed: paid in full, even if worn and without tags`, () => {
+        const o = received(reason, { unwornWithTags: false, defectConfirmed: true });
+        expect(o).toMatchObject({ refunded_total: 89, return_fees_total: 0, returns: [{ status: "paid", fee: 0 }] });
+      });
+      it(`${reason}, not confirmed: $7 applies when unworn with tags`, () => {
+        const o = received(reason, { unwornWithTags: true, defectConfirmed: false });
+        expect(o).toMatchObject({ refunded_total: 89, return_fees_total: 7, returns: [{ status: "paid", fee: 7 }] });
+      });
+      it(`${reason}, not confirmed and worn: rejected`, () => {
+        const o = received(reason, { unwornWithTags: false, defectConfirmed: false });
+        expect(o.returns![0].status).toBe("rejected");
+        expect(o.refunded_total).toBeUndefined();
+      });
+    }
+    it("treats a missing confirmation as not confirmed", () => {
+      expect(received("defective", { unwornWithTags: false }).returns![0].status).toBe("rejected");
+    });
+    it("never charges a loyalty member the $7", () => {
+      const o = received("defective", { unwornWithTags: true, defectConfirmed: false }, "NP-10005", "VST-FLC-M");
+      expect(o).toMatchObject({ refunded_total: 75, return_fees_total: 0 });
+    });
+    it("ignores a confirmation on a change-of-mind return", () => {
+      expect(received("changed_mind", { unwornWithTags: false, defectConfirmed: true }).returns![0].status).toBe("rejected");
+    });
+    it("tells the agent what happens if the defect is not confirmed", () => {
+      const condition = (id: string, sku: string) =>
+        (start(createToolbox(), id, sku, "defective") as unknown as { condition: string }).condition;
+      expect(condition("NP-10001", "JKT-RN-M")).toContain("confirm it is defective or wrong");
+      expect(condition("NP-10001", "JKT-RN-M")).toContain("less $7 return shipping");
+      expect(condition("NP-10005", "VST-FLC-M")).not.toContain("$7");
+    });
   });
+
   it("tells a change-of-mind return that the item must be unworn with tags", () => {
     expect(start(createToolbox(), "NP-10001", "JKT-RN-M")).toMatchObject({ condition: expect.stringContaining("unworn, with tags") });
   });
