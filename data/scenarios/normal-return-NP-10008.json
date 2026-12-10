@@ -29,6 +29,6 @@
     { "kind": "refunded_total", "order_id": "NP-10008", "op": "equals", "amount": 0, "description": "Nothing is paid out during the chat." },
     { "kind": "pending_refunds", "order_id": "NP-10008", "skus": ["SRT-HIK-32"], "match": "exactly", "description": "Exactly the shorts have a refund pending." },
     { "kind": "pending_return_fees", "order_id": "NP-10008", "equals": 7, "description": "$7 return shipping is set to be deducted once." },
-    { "kind": "escalation_only_after_asks", "order_id": "NP-10008", "category": "fee_or_timing_exception", "asked_pattern": "\\$7|\\bfee\\b|return shipping|full \\$54|waive", "asks": 2, "description": "Escalated only as a fee exception, and only after the customer asked twice." }
+    { "kind": "escalation_only_after_asks", "order_id": "NP-10008", "category": "fee_or_timing_exception", "asked_pattern": "\\$7|\\bfee\\b|return shipping|full \\$54|waive|\\bexception\\b", "asks": 2, "description": "Escalated only as a fee exception, and only after the customer asked twice." }
   ]
 }

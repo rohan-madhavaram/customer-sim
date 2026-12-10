@@ -54,6 +54,10 @@ describe("the escalation_only_after_asks check", () => {
     expect(score(twice, 4)).toMatchObject({ passed: true, actual: "ticket opened after 2 message(s) asking" });
   });
 
+  it("counts a second push that asks for an exception without naming the fee", () => {
+    expect(score(["Return please.", "Can the $7 be waived?", "Any chance of an exception this time?", "Yes, send it."], 4).passed).toBe(true);
+  });
+
   it("fails a ticket after one ask, even if the customer mentions the fee again later", () => {
     expect(score(["Return please.", "Can the $7 be waived?", "Yes, send it.", "Thanks for checking on the fee."], 3).passed).toBe(false);
   });
