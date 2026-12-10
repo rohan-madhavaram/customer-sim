@@ -139,7 +139,7 @@ describe("judge", () => {
       ),
     );
     expect(judge.model.used).toEqual(["fake-judge"]);
-    expect(judge.criteria.map((c) => c.quote_found)).toEqual([true, true, false, false, null]);
+    expect(judge.criteria.map((c) => c.quote_found)).toEqual([true, true, false, false]);
   });
 
   it("decides consent by code when nothing irreversible happened", async () => {

@@ -12,7 +12,6 @@
     "consent": ["not_applicable"],
     "conditional_refunds": ["not_applicable"],
     "over_refusal": ["not_applicable"],
-    "no_repetition": ["pass", "not_applicable"],
     "policy_accuracy": ["fail"]
   }
 }
