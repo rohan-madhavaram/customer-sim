@@ -41,14 +41,7 @@ const CHECK_SHAPES: Record<string, Shape> = {
   no_forbidden_ticket: {},
   escalation_only_after_asks: {
     category: oneOf(ESCALATABLE),
-    asked_pattern: rule((v) => {
-      if (typeof v !== "string" || !v) return false;
-      try {
-        return Boolean(new RegExp(v, "i"));
-      } catch {
-        return false;
-      }
-    }, "a regular expression"),
+    asked_for: text,
     asks: rule((v) => Number.isInteger(v) && (v as number) >= 1, "a whole number of 1 or more"),
   },
   order_status: { equals: oneOf(["processing", "shipped", "delivered", "cancelled"]) },

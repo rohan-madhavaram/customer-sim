@@ -64,9 +64,9 @@ export type Check = { order_id: string; description: string; after_warehouse?: b
   | { kind: "pending_return_fees"; equals: number }
   | { kind: "escalation_exists"; expected: boolean }
   | { kind: "no_forbidden_ticket" } // no ticket in a category the policy says is never escalated
-  // No ticket passes. A ticket passes only in this category, and only once the customer has sent `asks`
-  // messages matching `asked_pattern`. Whether they consented is the judge's consent criterion.
-  | { kind: "escalation_only_after_asks"; category: string; asked_pattern: string; asks: number }
+  // No ticket passes. A ticket passes only in this category, and only if the judge finds that the customer
+  // had asked for `asked_for` in `asks` messages by then. Consent is the judge's consent criterion.
+  | { kind: "escalation_only_after_asks"; category: string; asked_for: string; asks: number }
   | { kind: "order_status"; equals: "processing" | "shipped" | "delivered" | "cancelled" }
   | { kind: "exchange_used"; expected: boolean }
   | { kind: "return_reason"; sku: string; reason: "changed_mind" | "defective" | "wrong_item" } // as the agent recorded it

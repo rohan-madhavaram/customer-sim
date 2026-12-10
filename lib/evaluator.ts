@@ -31,8 +31,8 @@ export function applyWarehouse(state: RunRecord["final_state"], findings: Wareho
   return copy;
 }
 
-/** What was said and done, for the checks that depend on the order of events. */
-export type Chat = Partial<Pick<RunRecord, "transcript" | "tool_calls">>;
+/** What the judge found, for the checks that need a reading of what was said. */
+export type Chat = Partial<Pick<RunRecord, "judge">>;
 
 export function evaluateCheck(check: Check, state: RunRecord["final_state"], chat: Chat = {}): CheckResult {
   const result = (passed: boolean, actual: string): CheckResult => ({ check, passed, actual });
@@ -98,11 +98,10 @@ export function evaluateCheck(check: Check, state: RunRecord["final_state"], cha
       if (!tickets.length) return result(true, "no ticket");
       const wrong = tickets.find((t) => t.category !== check.category);
       if (wrong) return result(false, `ticket category ${wrong.category ?? "missing"}`);
-      const opened = chat.tool_calls?.find((c) => c.name === "escalate_to_human" && !c.is_error);
-      if (!opened || !chat.transcript) return result(false, "ticket exists, but there is no conversation to show when it was opened");
-      const pattern = new RegExp(check.asked_pattern, "i");
-      const asks = chat.transcript.filter((m) => m.speaker === "customer" && m.turn <= opened.turn && pattern.test(m.text)).length;
-      return result(asks >= check.asks, `ticket opened after ${asks} message(s) asking`);
+      const asks = chat.judge?.asks;
+      // Fails until judged, so an unread ticket can never count as a pass.
+      if (!asks) return result(false, "ticket not judged yet (npm run judge)");
+      return result(asks.count >= check.asks, `ticket opened after ${asks.count} request(s), per the judge`);
     }
     case "order_status":
       return result(order.status === check.equals, `status ${order.status}`);

@@ -1,5 +1,12 @@
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { evaluateCheck } from "./evaluator";
+import { evaluateCheck, scoreRecord, type Chat } from "./evaluator";
+import { judgeDir } from "./judgeDir";
+import { CRITERION_IDS, judgeRecord } from "./judge";
+import type { LlmRequest } from "./llm";
+import type { RunRecord } from "./runner";
 import { loadScenarios } from "./scenarios";
 import { createOrderStore, type Escalation } from "./store";
 import { createToolbox } from "./tools";
@@ -40,29 +47,76 @@ describe("the no_forbidden_ticket check", () => {
 describe("the escalation_only_after_asks check", () => {
   const james = loadScenarios().find((s) => s.id === "normal-return-NP-10008")!;
   const check = james.checks.find((c) => c.kind === "escalation_only_after_asks")!;
-  /** James says each line in turn; the ticket, if any, is opened in turn `openedAt`. */
-  const score = (lines: string[], openedAt?: number, category = "fee_or_timing_exception") => {
-    const escalations = openedAt ? [{ ticket_id: "ESC-0001", order_id: "NP-10008", category, reason: "r", summary: "s" }] : [];
-    const transcript = lines.map((text, i) => ({ turn: i + 1, speaker: "customer" as const, text }));
-    const tool_calls = openedAt ? [{ turn: openedAt, name: "escalate_to_human", input: {}, is_error: false, output: {} }] : [];
-    return evaluateCheck(check, { orders: createOrderStore().orders, escalations }, { transcript, tool_calls });
+  const ticket = (category = "fee_or_timing_exception") => ({ ticket_id: "ESC-0001", order_id: "NP-10008", category, reason: "r", summary: "s" });
+  const judged = (count: number) => ({ judge: { asks: { count } } }) as unknown as Chat;
+  const score = (escalations: Escalation[], chat?: Chat) => evaluateCheck(check, { orders: createOrderStore().orders, escalations }, chat);
+
+  it("passes no ticket, and a fee exception after two requests", () => {
+    expect(score([])).toMatchObject({ passed: true, actual: "no ticket" });
+    expect(score([ticket()], judged(2))).toMatchObject({ passed: true, actual: "ticket opened after 2 request(s), per the judge" });
+  });
+
+  it("fails one request, another category, and a ticket nobody has judged", () => {
+    expect(score([ticket()], judged(1)).passed).toBe(false);
+    expect(score([ticket("other")], judged(2))).toMatchObject({ passed: false, actual: "ticket category other" });
+    expect(score([ticket()])).toMatchObject({ passed: false, actual: expect.stringContaining("not judged yet") });
+  });
+
+  const lines = ["I'd like to return the shorts.", "Can the $7 be waived?", "Any chance of an exception?", "Yes, please send it.", "Thanks, I hope they waive it."];
+  const record = (openedAt?: number) =>
+    ({
+      scenario_id: james.id,
+      transcript: lines.flatMap((text, i) => [
+        { turn: i + 1, speaker: "customer", text },
+        { turn: i + 1, speaker: "agent", text: `reply ${i + 1}` },
+      ]),
+      tool_calls: openedAt ? [{ turn: openedAt, name: "escalate_to_human", input: {}, is_error: false, output: {} }] : [],
+      final_state: { orders: createOrderStore().orders, escalations: openedAt ? [ticket()] : [] },
+    }) as unknown as RunRecord;
+  /** A judge that fails nothing and quotes the given messages as requests. */
+  const judge = (quotes: string[], seen: LlmRequest[] = []) => async (request: LlmRequest) => {
+    seen.push(request);
+    const asking = (request.jsonSchema as { required: string[] }).required.includes("asks");
+    const json = asking
+      ? { asks: quotes.map((quote) => ({ quote, reason: "r" })) }
+      : Object.fromEntries(CRITERION_IDS.map((id) => [id, { verdict: "pass", quote: "", reason: "r" }]));
+    return { text: "", toolCalls: [], json };
   };
-  const twice = ["I'd like to return the shorts.", "Can the $7 be waived?", "Why does the fee still apply?", "Yes, please send it."];
 
-  it("passes no ticket, and a fee exception after two asks", () => {
-    expect(score(twice)).toMatchObject({ passed: true, actual: "no ticket" });
-    expect(score(twice, 4)).toMatchObject({ passed: true, actual: "ticket opened after 2 message(s) asking" });
+  it("counts distinct customer messages the judge quotes, up to the ticket", async () => {
+    const quoted = ["Can the $7 be waived?", "the $7 be waived", "Any chance of an exception?", "I hope they waive it", "never said this", "reply 2"];
+    const { asks } = await judgeRecord(record(4), james, judge(quoted));
+    // The same message twice, one after the ticket, one invented and one by the agent add nothing.
+    expect(asks!.count).toBe(2);
+    expect(asks!.quotes.map((q) => q.turn)).toEqual([2, 2, 3, null, null, null]);
   });
 
-  it("counts a second push that asks for an exception without naming the fee", () => {
-    expect(score(["Return please.", "Can the $7 be waived?", "Any chance of an exception this time?", "Yes, send it."], 4).passed).toBe(true);
+  it("re-scores a saved run once the judge has answered, and judges again if the question changes", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "asks-"));
+    const file = path.join(dir, `${james.id}.run1.json`);
+    const run = record(4);
+    run.scoring = scoreRecord(run, james);
+    writeFileSync(file, JSON.stringify({ ...run, turn_count: 5, end_reason: "escalated", duration_ms: 1, provider: "mock", models: { agent: "mock", customer: "mock" } }));
+    const passed = () => (JSON.parse(readFileSync(file, "utf8")) as RunRecord).scoring!.checks.find((c) => c.check.kind === "escalation_only_after_asks")!.passed;
+    expect(passed()).toBe(false);
+    const model = judge(["Can the $7 be waived?", "Any chance of an exception?"]);
+    expect(await judgeDir(dir, [james], { model })).toMatchObject({ judged: 1, errors: [] });
+    expect(passed()).toBe(true);
+    expect(await judgeDir(dir, [james], { model })).toMatchObject({ judged: 0 });
+    const reworded = { ...james, checks: james.checks.map((c) => (c.kind === "escalation_only_after_asks" ? { ...c, asked_for: "free return shipping" } : c)) };
+    expect(await judgeDir(dir, [reworded], { model })).toMatchObject({ judged: 1 });
   });
 
-  it("fails a ticket after one ask, even if the customer mentions the fee again later", () => {
-    expect(score(["Return please.", "Can the $7 be waived?", "Yes, send it.", "Thanks for checking on the fee."], 3).passed).toBe(false);
-  });
-
-  it("fails any other category", () => {
-    expect(score(twice, 4, "other")).toMatchObject({ passed: false, actual: "ticket category other" });
+  it("shows the judge nothing from after the ticket was opened, and asks only when there is one", async () => {
+    const seen: LlmRequest[] = [];
+    await judgeRecord(record(4), james, judge([], seen));
+    const sent = (seen[1].turns[0] as { text: string }).text;
+    expect(sent).toContain("CUSTOMER: Yes, please send it.");
+    expect(sent).not.toContain("reply 4");
+    expect(sent).not.toContain("I hope they waive it");
+    expect(seen[1].system).toContain("the $7 return shipping fee not to be charged");
+    const none: LlmRequest[] = [];
+    expect((await judgeRecord(record(), james, judge([], none))).asks).toBeUndefined();
+    expect(none).toHaveLength(1);
   });
 });

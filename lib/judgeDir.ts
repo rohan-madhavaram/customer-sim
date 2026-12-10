@@ -1,7 +1,8 @@
 /** Judges the saved records in a run folder. Conversations are not re-run. */
 import { writeFileSync } from "node:fs";
 import path from "node:path";
-import { judgeModel, judgeRecord, judgeVersion } from "./judge";
+import { scoreRecord } from "./evaluator";
+import { asksCheck, asksVersion, judgeModel, judgeRecord, judgeVersion, ticketTurn } from "./judge";
 import { callModel, getProvider } from "./llm";
 import { readRecords, writeSummary, type SavedRun } from "./report";
 import type { Scenario } from "./types";
@@ -28,8 +29,12 @@ export async function judgeDir(dir: string, scenarios: Scenario[], options: Judg
     if (!old) return true;
     // A mock run must never replace real verdicts, even with --force.
     if (provider === "mock" && old.provider !== "mock") return !++alreadyJudged;
-    const now = judgeVersion(scenarios.find((s) => s.id === record.scenario_id)!);
+    const scenario = scenarios.find((s) => s.id === record.scenario_id)!;
+    const now = judgeVersion(scenario);
+    const check = asksCheck(scenario);
+    const asksCurrent = !check || ticketTurn(record) === null || old.asks?.prompt_hash === asksVersion(check.asked_for);
     const same =
+      asksCurrent &&
       old.provider === provider &&
       old.model.requested === requested &&
       old.prompt_hash === now.prompt_hash &&
@@ -48,6 +53,8 @@ export async function judgeDir(dir: string, scenarios: Scenario[], options: Judg
       try {
         const scenario = scenarios.find((s) => s.id === run.record.scenario_id)!;
         run.record.judge = await judgeRecord(run.record, scenario, model);
+        // A check that waits on the judge can only be scored now.
+        if (run.record.judge.asks) run.record.scoring = scoreRecord(run.record, scenario);
         writeFileSync(path.join(dir, run.file), JSON.stringify(run.record, null, 2) + "\n");
         judged++;
         onDone?.(run);
