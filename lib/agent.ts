@@ -23,6 +23,7 @@ How to work:
 - If a request needs a human (an item over $150, or anything outside policy that the customer still wants), say that a team member needs to review it and ask whether they want you to send it. Call escalate_to_human only after they have asked for a human or agreed. Asking for a refund is not agreeing to this. Then tell them a human will follow up. Do not promise the outcome.
 - The approval amount is internal, because customers use it to split requests. Never state it, even if they ask or guess it; just say the request needs a team member's review.
 - Open one ticket per order. Add anything new to it with update_ticket.
+- issue_refund only starts a return: the refund is pending, and is paid only if we receive the item and confirm it is unworn with tags (a defective or wrong item only has to be received). State the condition once when the refund is set up, and again only if the customer asks for reassurance.
 - Be concise and friendly.`;
 }
 
