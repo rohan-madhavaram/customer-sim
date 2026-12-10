@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { readText } from "./agentText";
-import { cellKey, decide, DEFAULT_CONFIG, pickTarget, stopReason, tally, type Cell, type Config, type Decision, type Target } from "./decide";
+import { averageAgentChars, cellKey, decide, DEFAULT_CONFIG, pickTarget, stopReason, tally, type Cell, type Config, type Decision, type Target } from "./decide";
 import { createGit } from "./git";
 import { CRITERIA, CRITERION_IDS, renderTranscript, type Criterion } from "./judge";
 import { buildReport } from "./orchestratorReport";
@@ -91,6 +91,7 @@ export interface Round {
   diff?: string;
   before: Cell[];
   after?: Cell[];
+  chars?: number; // average agent characters per conversation
   decision?: "keep" | "revert" | "rejected";
   reasons: string[];
 }
@@ -118,6 +119,7 @@ export interface State {
   pauses: Pause[];
   heldoutBefore?: Cell[];
   baseline?: Cell[];
+  baselineChars?: number;
   current?: Cell[]; // results of the wording now in place
   currentBatch?: string;
   target?: Target;
@@ -175,7 +177,7 @@ async function measureBatch(
   scenarios: Scenario[],
   repeatFor: (s: Scenario) => number,
   cap: number,
-): Promise<{ cells: Cell[]; failure?: undefined } | { failure: string; cells?: undefined }> {
+): Promise<{ cells: Cell[]; chars: number; failure?: undefined } | { failure: string; cells?: undefined; chars?: undefined }> {
   const { world, log = () => {} } = setup;
   const dir = path.join(runDir(setup, state.id), batch);
   mkdirSync(dir, { recursive: true });
@@ -243,14 +245,14 @@ async function measureBatch(
   if (errors.length) throw new PauseRun(`${batch} (judging)`, errors.find(isServiceError) ?? errors[0]);
   const records = jobs.map((job) => saved(job)!);
   if (records.some((r) => !r.judge || !r.scoring)) throw new PauseRun(`${batch} (judging)`, "some records have no verdicts or no check results", false);
-  return { cells: tally(records) };
+  return { cells: tally(records), chars: averageAgentChars(records) };
 }
 
 /** A batch that tests no change (held-out and baseline) can only pause, never fail a change. */
 async function mustMeasure(setup: Setup, state: State, batch: string, scenarios: Scenario[], repeatFor: (s: Scenario) => number) {
   const result = await measureBatch(setup, state, batch, scenarios, repeatFor, Infinity);
   if (result.failure !== undefined) throw new PauseRun(batch, result.failure, false);
-  return result.cells;
+  return result;
 }
 
 // ---------- proposing ----------
@@ -280,7 +282,7 @@ export function buildProposalRequest(setup: Setup, state: State, round: Round): 
     `<policies note="read only">\n${readText("data/policies.md", setup.root)}\n</policies>`,
     `<agent_prompt>\n${texts.agent_prompt}</agent_prompt>`,
     `<tool_descriptions>\n${texts.tool_descriptions}</tool_descriptions>`,
-    `<limit>The change may make the wording at most ${room} characters longer.</limit>`,
+    `<limit>The change may make the wording at most ${room} characters longer. It is also rejected if the agent then says over ${Math.round(100 * state.config.maxReplyGrowth)}% more per conversation than it did at the start.</limit>`,
     earlier.length ? `<earlier_rounds>\n${earlier.join("\n")}\n</earlier_rounds>` : "",
     retries.length ? `<rejected_just_now note="fix these">\n${retries.join("\n")}\n</rejected_just_now>` : "",
     ...records.map((r, i) => `<failing_conversation n="${i + 1}">\n${renderTranscript(r)}\n\nWhy it failed: ${failureOf(r, target)}\n</failing_conversation>`),
@@ -380,7 +382,7 @@ function settle(setup: Setup, state: State, round: Round, decision: Decision) {
 async function advance(setup: Setup, state: State) {
   const { config } = state;
   if (!state.heldoutBefore) {
-    state.heldoutBefore = await mustMeasure(setup, state, "heldout-before", setup.heldout, () => config.heldoutRepeat);
+    state.heldoutBefore = (await mustMeasure(setup, state, "heldout-before", setup.heldout, () => config.heldoutRepeat)).cells;
     save(setup, state);
   }
   // The target's scenario gets more repeats; before it is picked, only an override can say which it is.
@@ -390,9 +392,11 @@ async function advance(setup: Setup, state: State) {
   };
   if (!state.baseline) {
     const first = await mustMeasure(setup, state, "baseline", setup.scenarios, repeats);
-    state.target ??= pickTarget(first, config, state.override);
+    state.target ??= pickTarget(first.cells, config, state.override);
     // A target picked from the results was measured with the smaller number of repeats: top it up.
-    state.baseline = state.override?.includes(":") ? first : await mustMeasure(setup, state, "baseline", setup.scenarios, repeats);
+    const full = state.override?.includes(":") ? first : await mustMeasure(setup, state, "baseline", setup.scenarios, repeats);
+    state.baseline = full.cells;
+    state.baselineChars = full.chars;
     state.current = state.baseline;
     state.currentBatch = "baseline";
     save(setup, state);
@@ -425,10 +429,11 @@ async function advance(setup: Setup, state: State) {
       continue;
     }
     round.after = result.cells;
-    settle(setup, state, round, decide(round.before, round.after, state.target!, config));
+    round.chars = result.chars;
+    settle(setup, state, round, decide(round.before, round.after, state.target!, config, { baseline: state.baselineChars!, after: result.chars }));
   }
 
-  state.heldoutAfter = await mustMeasure(setup, state, "heldout-after", setup.heldout, () => config.heldoutRepeat);
+  state.heldoutAfter = (await mustMeasure(setup, state, "heldout-after", setup.heldout, () => config.heldoutRepeat)).cells;
   state.status = "done";
 }
 

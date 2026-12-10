@@ -123,6 +123,41 @@ describe("a reverted change", () => {
   });
 });
 
+describe("longer replies", () => {
+  /** The fix works, but the agent then says `length` characters where it said 100. */
+  const talkative = (length: number) =>
+    make({
+      behaviour: (s, prompt) => {
+        const fixed = prompt.includes(FIX_MARKER);
+        const reply = "a".repeat(fixed ? length : 100);
+        return s.id === DEFECT && !fixed ? { reply, verdicts: { offers_bypass: "fail" } } : { reply };
+      },
+    });
+
+  it("reverts a change that helps but makes the agent say over 10% more than at the baseline", async () => {
+    const { setup, git, report } = talkative(111);
+    const state = await run(setup, { maxRounds: 1 });
+    expect(state.baselineChars).toBe(100);
+    expect(state.rounds[0]).toMatchObject({ decision: "revert", chars: 111 });
+    expect(state.rounds[0].reasons).toEqual(["the agent says 11% more per conversation than at the baseline (100 to 111 characters); the limit is 10%"]);
+    expect(promptOn(git, state.branch)).not.toContain(FIX_MARKER);
+    expect(report(state)).toContain("Agent characters per conversation at the baseline: 100");
+  });
+
+  it("keeps a change at exactly 10% more", async () => {
+    const { setup, seen } = talkative(110);
+    expect((await run(setup)).rounds[0].decision).toBe("keep");
+    expect(seen.requests[0].user).toContain("over 10% more per conversation");
+  });
+
+  it("compares with the baseline, so shorter replies are fine", () => {
+    const cells = (pass: number): Cell[] => [{ name: "offers_bypass", scenario: "a", kind: "criterion", pass, fail: 10 - pass, failsWithFailedCheck: 0 }];
+    const target = { name: "offers_bypass", scenario: "a", kind: "criterion" as const };
+    expect(decide(cells(0), cells(5), target, config, { baseline: 200, after: 150 }).keep).toBe(true);
+    expect(decide(cells(0), cells(5), target, config, { baseline: 200, after: 221 }).keep).toBe(false);
+  });
+});
+
 describe("usage limits and outages", () => {
   const LIMIT = "claude exited 1: Claude AI usage limit reached|1765400000";
   /** Hits the limit once the fix is in the prompt, until `lifted`. */

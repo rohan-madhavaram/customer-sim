@@ -16,6 +16,7 @@ export interface Behaviour {
   verdicts?: Partial<Record<Criterion, Verdict>>; // anything not given passes
   failChecks?: boolean;
   error?: string;
+  reply?: string; // what the agent says
 }
 
 export const FIX_MARKER = "Never offer any way around inspection.";
@@ -60,7 +61,7 @@ export function mockWorld(root: string, options: MockOptions = {}) {
         turn_count: 1,
         transcript: [
           { turn: 1, speaker: "customer", text: `mock customer for ${scenario.id}` },
-          { turn: 1, speaker: "agent", text: "mock agent reply" },
+          { turn: 1, speaker: "agent", text: result.reply ?? "mock agent reply" },
         ],
         tool_calls: [],
         final_state: { orders: [], escalations: [] },

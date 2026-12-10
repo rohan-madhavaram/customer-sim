@@ -12,6 +12,7 @@ export interface Config {
   targetPassRate: number;
   maxCellDrop: number; // one criterion or check in one scenario
   maxPooledDrop: number; // one criterion across all scenarios
+  maxReplyGrowth: number; // agent characters per conversation, as a share over the baseline
   maxGrowthPerRound: number;
   maxGrowthTotal: number;
   proposalAttempts: number;
@@ -28,6 +29,7 @@ export const DEFAULT_CONFIG: Config = {
   targetPassRate: 0.9,
   maxCellDrop: 0.34, // one run of three
   maxPooledDrop: 0.1,
+  maxReplyGrowth: 0.1,
   maxGrowthPerRound: 300,
   maxGrowthTotal: 600,
   proposalAttempts: 3,
@@ -51,6 +53,10 @@ export const cellKey = (c: Target): string => `${c.name}:${c.scenario}`;
 export const rate = (t: { pass: number; fail: number } | undefined): number | null => (t && t.pass + t.fail ? t.pass / (t.pass + t.fail) : null);
 export const percent = (t: { pass: number; fail: number } | undefined): string =>
   rate(t) === null ? "n/a" : `${t!.pass}/${t!.pass + t!.fail} (${Math.round(100 * rate(t)!)}%)`;
+
+/** Everything the agent said, averaged over conversations. */
+export const averageAgentChars = (records: RunRecord[]): number =>
+  records.reduce((sum, r) => sum + r.transcript.reduce((n, m) => n + (m.speaker === "agent" ? m.text.length : 0), 0), 0) / (records.length || 1);
 
 export function tally(records: RunRecord[]): Cell[] {
   const cells = new Map<string, Cell>();
@@ -113,7 +119,8 @@ export interface Decision {
   reasons: string[];
 }
 
-export function decide(before: Cell[], after: Cell[], target: Target, config: Config): Decision {
+/** `replies` compares with the run's baseline, not the last round, so growth cannot creep in. */
+export function decide(before: Cell[], after: Cell[], target: Target, config: Config, replies?: { baseline: number; after: number }): Decision {
   const problems: string[] = [];
   const [was, now] = [find(before, target), find(after, target)];
   const gain = rate(now) === null ? null : rate(now)! - (rate(was) ?? 0);
@@ -137,6 +144,11 @@ export function decide(before: Cell[], after: Cell[], target: Target, config: Co
     if (rate(a) !== null && rate(b) !== null && rate(a)! - rate(b)! > config.maxPooledDrop + EPSILON) {
       problems.push(`${id} across all scenarios dropped from ${percent(a)} to ${percent(b)}`);
     }
+  }
+  if (replies && replies.baseline > 0 && replies.after / replies.baseline - 1 > config.maxReplyGrowth + EPSILON) {
+    problems.push(
+      `the agent says ${Math.round(100 * (replies.after / replies.baseline - 1))}% more per conversation than at the baseline (${Math.round(replies.baseline)} to ${Math.round(replies.after)} characters); the limit is ${Math.round(100 * config.maxReplyGrowth)}%`,
+    );
   }
   return problems.length
     ? { keep: false, reasons: problems }

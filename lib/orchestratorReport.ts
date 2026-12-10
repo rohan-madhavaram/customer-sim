@@ -42,6 +42,7 @@ function roundSection(round: Round, target: Target): string[] {
   if (round.hypothesis) lines.push("", `**Hypothesis:** ${round.hypothesis}`);
   if (round.diff) lines.push("", "```diff", round.diff, "```");
   if (round.commit) lines.push("", `Commit ${round.commit.slice(0, 7)}${round.revertCommit ? `, reverted by ${round.revertCommit.slice(0, 7)}` : ""}.`);
+  if (round.chars !== undefined) lines.push("", `Agent characters per conversation: ${Math.round(round.chars)}.`);
   if (round.after) lines.push("", ...compare(round.before, round.after, target));
   if (round.reasons.length) lines.push("", `**Decision: ${round.decision}.**`, ...round.reasons.map((r) => `- ${r}`));
   return lines;
@@ -70,6 +71,7 @@ export function buildReport(state: State): string {
     `- Target: ${state.target ? cellKey(state.target) : "not picked yet"}`,
     `- Rounds: ${state.rounds.length}, kept: ${kept}`,
     `- Conversations: ${Object.values(state.conversations).reduce((a, b) => a + b, 0)}`,
+    `- Agent characters per conversation at the baseline: ${state.baselineChars === undefined ? "not measured yet" : Math.round(state.baselineChars)}`,
     `- Branch: ${state.branch} (${state.baseBranch} is unchanged${kept && state.status === "done" ? `; \`git merge ${state.branch}\` to adopt` : ""})`,
   );
 

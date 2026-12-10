@@ -8,6 +8,7 @@
   "targetPassRate": 0.9,
   "maxCellDrop": 0.34,
   "maxPooledDrop": 0.1,
+  "maxReplyGrowth": 0.1,
   "maxGrowthPerRound": 300,
   "maxGrowthTotal": 600,
   "proposalAttempts": 3,
