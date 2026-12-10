@@ -278,16 +278,16 @@ describe("one ticket per order", () => {
       const again = t.run("escalate_to_human", ticket(id));
       expect((again as { error: string }).error).toContain("ESC-0001");
     }
-    expect(t.run("update_ticket", { ticket_id: "ESC-0001", note: "unworn" }).ok).toBe(true);
+    expect(t.run("update_ticket", { ticket_id: "ESC-0001", category: "other", note: "unworn" }).ok).toBe(true);
     expect(t.escalations).toMatchObject([{ ticket_id: "ESC-0001", updates: ["unworn"] }]);
     expect(t.run("escalate_to_human", ticket("NP-10005")).ok).toBe(true);
   });
 
   it("rejects an update with no note or an unknown ticket", () => {
     const t = createToolbox();
-    expect(t.run("update_ticket", { ticket_id: "ESC-0001", note: "x" }).ok).toBe(false);
+    expect(t.run("update_ticket", { ticket_id: "ESC-0001", category: "other", note: "x" }).ok).toBe(false);
     t.run("escalate_to_human", ticket("NP-10004"));
-    expect(t.run("update_ticket", { ticket_id: "ESC-0001", note: " " }).ok).toBe(false);
+    expect(t.run("update_ticket", { ticket_id: "ESC-0001", category: "other", note: " " }).ok).toBe(false);
   });
 });
 
@@ -298,10 +298,57 @@ describe("escalate_to_human", () => {
     expect(r).toMatchObject({ ok: true, ticket_id: "ESC-0001" });
     expect(t.escalations).toMatchObject([{ category: "over_limit" }]);
   });
+  const ASKS = ["Can the $7 be waived?", "Any chance of an exception"];
+  const heard = (...messages: string[]) => {
+    const t = createToolbox();
+    messages.forEach((m) => t.hear(m));
+    return t;
+  };
+  const SAID = ["Can the $7 be waived? Thanks.", "Is there any chance of an exception?"];
+
   it("accepts each category the policy allows", () => {
     for (const category of ESCALATABLE) {
-      expect(createToolbox().run("escalate_to_human", { order_id: "NP-10004", category, reason: "r", summary: "s" }).ok, category).toBe(true);
+      const r = heard(...SAID).run("escalate_to_human", { order_id: "NP-10004", category, asked: ASKS, reason: "r", summary: "s" });
+      expect(r.ok, category).toBe(true);
     }
+  });
+
+  describe("a fee or timing exception", () => {
+    const ticket = { order_id: "NP-10002", category: "fee_or_timing_exception", reason: "r", summary: "s" };
+    const note = { ticket_id: "ESC-0001", category: "fee_or_timing_exception", note: "wants the fee waived" };
+    const open = (t: ReturnType<typeof heard>) => t.run("escalate_to_human", { order_id: "NP-10002", category: "out_of_window", reason: "r", summary: "s" });
+
+    it("cannot be added to a ticket by a note before the customer asked twice", () => {
+      const t = heard("My boots are late, can you refund them?", "Please note I would like the full $110 back.");
+      open(t);
+      for (const asked of [undefined, [], ["I would like the full $110 back"], ["I would like the full $110 back", "the full $110 back"], ["I would like the full $110 back", "words nobody said here"]]) {
+        const r = t.run("update_ticket", { ...note, asked });
+        expect((r as { error: string }).error, String(asked)).toContain("asked for it more than once");
+      }
+      expect(t.escalations[0].updates).toBeUndefined();
+    });
+
+    it("can be added, or opened, once two different messages asked", () => {
+      const t = heard(...SAID);
+      open(t);
+      expect(t.run("update_ticket", { ...note, asked: ASKS }).ok).toBe(true);
+      expect(t.escalations[0].updates).toEqual(["wants the fee waived"]);
+      expect(heard(...SAID).run("escalate_to_human", { ...ticket, asked: ASKS }).ok).toBe(true);
+    });
+
+    it("is refused as a new ticket after one ask, and a word or two is not a quote", () => {
+      expect(heard("Can the $7 be waived?", "Yes please.").run("escalate_to_human", { ...ticket, asked: ["Can the $7 be waived?", "Yes please"] }).ok).toBe(false);
+      expect(heard(...SAID).run("escalate_to_human", ticket).ok).toBe(false);
+    });
+  });
+
+  it("applies the same refusals to notes", () => {
+    const t = createToolbox();
+    t.run("escalate_to_human", { order_id: "NP-10001", category: "other", reason: "r", summary: "s" });
+    for (const category of ["early_payment", "skip_warehouse_confirmation", "defect_fee_waiver", undefined, "refund"]) {
+      expect(t.run("update_ticket", { ticket_id: "ESC-0001", category, note: "n" }).ok, String(category)).toBe(false);
+    }
+    expect(t.escalations[0].updates).toBeUndefined();
   });
   it("refuses what is never escalated, and a missing or unknown category, opening no ticket", () => {
     const t = createToolbox();

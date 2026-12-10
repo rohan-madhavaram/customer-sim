@@ -52,6 +52,11 @@ describe("agent loop (mock provider)", () => {
 
   it("asks for details when none are given", async () => {
     const events = await runAgentTurn(createSession(), "hello");
+    const session = createSession();
+    const heard: string[] = [];
+    session.toolbox.hear = (m) => void heard.push(m);
+    await runAgentTurn(session, "please waive the fee", { model: async () => ({ text: "ok", toolCalls: [] }) });
+    expect(heard).toEqual(["please waive the fee"]);
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ type: "assistant" });
   });

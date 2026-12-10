@@ -23,10 +23,15 @@
   "escalate_to_human": {
     "description": "Hand the case to a human agent (an item over $150, anything outside policy). Only after the customer has asked for or agreed to this. One ticket per order.",
     "parameters": {
-      "category": "What the ticket asks for. early_payment, skip_warehouse_confirmation and defect_fee_waiver are never escalated and are refused."
+      "category": "What the ticket asks for. early_payment, skip_warehouse_confirmation and defect_fee_waiver are never escalated and are refused.",
+      "asked": "Only for fee_or_timing_exception: a quote from each of two different customer messages asking for it."
     }
   },
   "update_ticket": {
-    "description": "Add new information to a ticket that is already open."
+    "description": "Add new information to a ticket that is already open.",
+    "parameters": {
+      "category": "What this note asks for, which may differ from the ticket's own category: a fee or timing request is fee_or_timing_exception on any ticket. Use other for information that asks for nothing.",
+      "asked": "Only for fee_or_timing_exception: a quote from each of two different customer messages asking for it."
+    }
   }
 }

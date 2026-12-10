@@ -244,6 +244,8 @@ function replay(steps: ToolStep[], orders: Order[]) {
       malformed.push(`${step.tool}: input_json is not JSON`);
       continue;
     }
+    // There is no conversation here, so the messages a draft quotes are taken as said.
+    if (Array.isArray(input.asked)) input.asked.forEach((q) => tools.hear(String(q)));
     const output = tools.run(step.tool, input);
     if (!output.ok) refused.push(`${step.tool}: ${output.error}`);
   }

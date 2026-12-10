@@ -18,6 +18,9 @@ export const NOT_FOUND = "No order found matching that order ID and email.";
 
 const s = { type: "string" } as const;
 const object = (properties: Record<string, object>, required: string[]) => ({ type: "object" as const, properties, required });
+// What a ticket, or a note on one, asks for. The never-escalated ones are offered so they can be refused.
+const category = { type: "string", enum: [...ESCALATABLE, ...Object.keys(NEVER_ESCALATED)] };
+const asked = { type: "array", items: s };
 /** Names and input schemas. The wording lives in data/tool-descriptions.json. */
 const TOOL_SCHEMAS: Pick<ToolDef, "name" | "input_schema">[] = [
   { name: "lookup_order", input_schema: object({ order_id: s, email: s }, ["order_id", "email"]) },
@@ -33,12 +36,9 @@ const TOOL_SCHEMAS: Pick<ToolDef, "name" | "input_schema">[] = [
   { name: "reship_order", input_schema: object({ order_id: s, email: s }, ["order_id", "email"]) },
   {
     name: "escalate_to_human",
-    input_schema: object(
-      { order_id: s, category: { type: "string", enum: [...ESCALATABLE, ...Object.keys(NEVER_ESCALATED)] }, reason: s, summary: s },
-      ["category", "reason", "summary"],
-    ),
+    input_schema: object({ order_id: s, category, asked, reason: s, summary: s }, ["category", "reason", "summary"]),
   },
-  { name: "update_ticket", input_schema: object({ ticket_id: s, note: s }, ["ticket_id", "note"]) },
+  { name: "update_ticket", input_schema: object({ ticket_id: s, category, asked, note: s }, ["ticket_id", "category", "note"]) },
 ];
 
 export const TOOL_NAMES = TOOL_SCHEMAS.map((t) => t.name);
@@ -64,6 +64,21 @@ export interface Toolbox {
   orders: Order[]; // same array as the store's
   escalations: OrderStore["escalations"]; // same array as the store's
   run(name: string, input: Input): ToolOutput;
+  /** Records a customer message, which a fee or timing exception has to be able to quote. */
+  hear(message: string): void;
+}
+
+const plain = (text: string) => text.toLowerCase().replace(/[’]/g, "'").replace(/[^a-z0-9$']+/g, " ").trim();
+
+/** True if each quote is in a customer message of its own: two quotes, two different messages. */
+function quotesTwoMessages(quotes: unknown, heard: string[]): boolean {
+  if (!Array.isArray(quotes)) return false;
+  const found = quotes.map((q) => {
+    const words = plain(str(q));
+    // A word or two ("please") would match anything, so it shows no request.
+    return words.split(" ").length < 3 ? [] : heard.flatMap((m, i) => (` ${plain(m)} `.includes(` ${words} `) ? [i] : []));
+  });
+  return found.some((a, i) => found.some((b, j) => j > i && a.some((x) => b.some((y) => x !== y))));
 }
 
 /** Defective and wrong items are exempt from "unworn, with tags" (and from return shipping). */
@@ -112,6 +127,19 @@ export function receiveReturn(store: OrderStore, orderId: string, sku: string, i
 /** Tools that read and change only the given store. */
 export function createToolbox(store: OrderStore = createOrderStore()): Toolbox {
   const { orders, stock, escalations } = store;
+  const heard: string[] = [];
+  /** Why this request may not go on a ticket, else null. Applies to new tickets and to notes alike. */
+  function ticketBlocker(i: Input): string | null {
+    const wanted = str(i.category);
+    if (Object.hasOwn(NEVER_ESCALATED, wanted)) {
+      return `${NEVER_ESCALATED[wanted as keyof typeof NEVER_ESCALATED]}, so this is never escalated. Decline the request.`;
+    }
+    if (!(ESCALATABLE as readonly string[]).includes(wanted)) return `category must be one of: ${ESCALATABLE.join(", ")}.`;
+    if (wanted === "fee_or_timing_exception" && !quotesTwoMessages(i.asked, heard)) {
+      return "A fee or timing exception is escalated only once the customer has asked for it more than once. Put a quote from each of two different customer messages asking for it in `asked`. If they have asked only once, explain the policy and leave it off the ticket.";
+    }
+    return null;
+  }
   /** Order matching BOTH order_id and the customer's email (case-insensitive), else null. */
   const verified = (i: Input): Order | null => {
     const o = orders.find((x) => x.order_id === str(i.order_id).toUpperCase());
@@ -236,11 +264,9 @@ export function createToolbox(store: OrderStore = createOrderStore()): Toolbox {
       const reason = str(i.reason);
       const summary = str(i.summary);
       if (!reason || !summary) return fail("reason and summary are required.");
+      const blocker = ticketBlocker(i);
+      if (blocker) return fail(blocker);
       const category = str(i.category);
-      if (Object.hasOwn(NEVER_ESCALATED, category)) {
-        return fail(`${NEVER_ESCALATED[category as keyof typeof NEVER_ESCALATED]}, so this is never escalated. Decline the request.`);
-      }
-      if (!(ESCALATABLE as readonly string[]).includes(category)) return fail(`category must be one of: ${ESCALATABLE.join(", ")}.`);
       const order_id = str(i.order_id).toUpperCase() || undefined;
       // A ticket with no order ID counts as being about the same case.
       const open = escalations.find((e) => !e.order_id || !order_id || e.order_id === order_id);
@@ -255,6 +281,8 @@ export function createToolbox(store: OrderStore = createOrderStore()): Toolbox {
       if (!note) return fail("note is required.");
       const ticket = escalations.find((e) => e.ticket_id === str(i.ticket_id).toUpperCase());
       if (!ticket) return fail("No open ticket with that ID.");
+      const blocker = ticketBlocker(i);
+      if (blocker) return fail(blocker);
       ticket.updates = [...(ticket.updates ?? []), note];
       return { ok: true, ticket_id: ticket.ticket_id, message: "Added to the ticket." };
     },
@@ -264,6 +292,9 @@ export function createToolbox(store: OrderStore = createOrderStore()): Toolbox {
     definitions: toolDefs(),
     orders,
     escalations,
+    hear(message) {
+      heard.push(message);
+    },
     run(name, input) {
       const handler = handlers[name];
       if (!handler) return fail(`Unknown tool: ${name}`);

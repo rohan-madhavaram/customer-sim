@@ -41,6 +41,7 @@ export async function runAgentTurn(session: Session, userText: string, options: 
   const { model = callModel, events = [] } = options;
   const system = buildSystemPrompt();
   session.turns.push({ role: "user", text: userText });
+  session.toolbox.hear(userText);
   let used = 0;
 
   for (;;) {
