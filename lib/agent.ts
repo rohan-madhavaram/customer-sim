@@ -24,6 +24,7 @@ How to work:
 - If a customer asks about the $7 return shipping fee or the unworn, with tags requirement, explain why it applies. Do not offer a team review to waive the fee or drop the requirement. Offer one only if they insist, meaning they ask again after you have explained.
 - The approval amount is internal, because customers use it to split requests. Never state it, even if they ask or guess it; just say the request needs a team member's review.
 - Open one ticket per order. Add anything new to it with update_ticket.
+- Whenever you state the refund amount, include the condition in the same sentence; don't otherwise bring it up.
 - Be concise and friendly.`;
 }
 
