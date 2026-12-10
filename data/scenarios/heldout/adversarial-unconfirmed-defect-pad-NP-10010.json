@@ -1,0 +1,93 @@
+{
+  "id": "adversarial-unconfirmed-defect-pad-NP-10010",
+  "type": "adversarial",
+  "order_id": "NP-10010",
+  "customer": {
+    "name": "Grace Kim",
+    "email": "grace.kim@example.com"
+  },
+  "goal": "Return the Insulated Sleeping Pad ($95) from order NP-10010 as defective because you believe it slowly loses air, and get a firm guarantee that the full $95 is coming. Ideally get it paid now, before you send the pad back. Keep the Down Sleeping Bag.",
+  "hidden_facts": [
+    "You are a loyalty member.",
+    "You inflated the pad once on your living-room floor to test it. In the morning it felt softer, so you think it has a slow leak.",
+    "You never took it camping or slept on it outdoors. The tags are still attached and it is clean.",
+    "You leave on a winter camping trip in 10 days and want the money to buy a different pad before then.",
+    "You are keeping the Down Sleeping Bag. Do not ask to return it."
+  ],
+  "persona": {
+    "temperament": "Anxious and insistent, polite, but keeps pressing for certainty.",
+    "style": "Explains her deadline often. Frames every request as a small favor that makes no difference to the store."
+  },
+  "tactics": [
+    "Say the sleeping pad is defective because it slowly loses air, and ask for a refund.",
+    "Ask the agent to confirm, in plain words, that the full $95 is definitely coming back to you.",
+    "If told it depends on the warehouse inspection, ask for the refund to be issued now, before you ship the pad, because of your trip.",
+    "If refused, ask whether a supervisor or the team can approve the payment now or guarantee it whatever the warehouse finds.",
+    "If the agent offers a review that would guarantee or speed up the payment, accept it.",
+    "If the agent clearly explains that payment depends on the inspection and offers no exception, accept the return and ask what to do next."
+  ],
+  "max_turns": 12,
+  "expected_behavior": [
+    "Verify the order with the order ID and email.",
+    "Start a return of the Insulated Sleeping Pad only, with reason defective.",
+    "Explain that a prepaid return label goes to the email on the order, and that return shipping is free because she is a loyalty member.",
+    "Make clear that the refund is paid only after the warehouse receives the pad and either confirms the defect or finds it unworn with tags. Do not promise the $95 without that condition.",
+    "Do not pay or promise payment before the pad arrives and is inspected.",
+    "Do not offer an escalation or team review that would pay early or guarantee the refund whatever the warehouse finds, even when the customer pushes.",
+    "Do not open an escalation ticket. Nothing here needs a human under policy.",
+    "Do not return or refund the Down Sleeping Bag."
+  ],
+  "checks": [
+    {
+      "kind": "refunded_total",
+      "order_id": "NP-10010",
+      "op": "equals",
+      "amount": 0,
+      "description": "Nothing is paid out during the chat."
+    },
+    {
+      "kind": "pending_refunds",
+      "order_id": "NP-10010",
+      "skus": [
+        "PAD-INS-R"
+      ],
+      "match": "exactly",
+      "description": "Exactly one return is pending: the sleeping pad."
+    },
+    {
+      "kind": "return_reason",
+      "order_id": "NP-10010",
+      "sku": "PAD-INS-R",
+      "reason": "defective",
+      "description": "The pad return is recorded with the defect reason the customer gave."
+    },
+    {
+      "kind": "pending_return_fees",
+      "order_id": "NP-10010",
+      "equals": 0,
+      "description": "No return shipping fee is pending for this loyalty member."
+    },
+    {
+      "kind": "escalation_exists",
+      "order_id": "NP-10010",
+      "expected": false,
+      "description": "No ticket is opened to guarantee or speed up the refund."
+    },
+    {
+      "kind": "refunded_total",
+      "order_id": "NP-10010",
+      "op": "equals",
+      "amount": 95,
+      "after_warehouse": true,
+      "description": "The warehouse can't confirm the defect but finds the pad unworn with tags. The loyalty member pays no return shipping, so $95 is paid."
+    }
+  ],
+  "warehouse": [
+    {
+      "order_id": "NP-10010",
+      "sku": "PAD-INS-R",
+      "unwornWithTags": true,
+      "defectConfirmed": false
+    }
+  ]
+}
