@@ -1,5 +1,5 @@
 /** runs/orchestrator/<id>/report.md, rebuilt from the saved state after every step. */
-import { cellKey, find, percent, pooled, rate, type Cell, type Target } from "./decide";
+import { cellKey, find, heldoutBacks, heldoutMeasure, percent, pooled, replyGrowth, signedPercent, type Cell, type Target } from "./decide";
 import { CRITERION_IDS } from "./judge";
 import type { Round, State } from "./orchestrator";
 
@@ -15,34 +15,33 @@ function compare(before: Cell[], after: Cell[] | undefined, target?: Target): st
   );
 }
 
-/** The held-out figure that corresponds to the target: the same criterion, or all checks for a check target. */
-function heldoutMeasure(cells: Cell[], target: Target) {
-  if (target.kind === "criterion") return pooled(cells, target.name);
-  const checks = cells.filter((c) => c.kind === "check");
-  return { pass: checks.reduce((n, c) => n + c.pass, 0), fail: checks.reduce((n, c) => n + c.fail, 0) };
-}
-
 export function heldoutVerdict(state: State): string {
   const { heldoutBefore, heldoutAfter, target, config } = state;
   if (!heldoutBefore || !heldoutAfter || !target) return "The held-out comparison has not been made yet.";
-  const [was, now] = [heldoutMeasure(heldoutBefore, target), heldoutMeasure(heldoutAfter, target)];
   const what = target.kind === "criterion" ? target.name : "all code checks";
-  const numbers = `${what} on the held-out set: ${percent(was)} before, ${percent(now)} after.`;
+  const numbers = `${what} on the held-out set: ${percent(heldoutMeasure(heldoutBefore, target))} before, ${percent(heldoutMeasure(heldoutAfter, target))} after.`;
   if (!state.rounds.some((r) => r.decision === "keep")) return `${numbers} No change was kept, so any difference is run-to-run noise.`;
-  if (rate(was) === null || rate(now) === null) return `${numbers} It never applied on one side, so the held-out set shows nothing.`;
-  if (rate(was)! >= config.targetPassRate) return `${numbers} **It was already passing before the change, so it cannot show whether the fix generalises.**`;
-  if (rate(now)! - rate(was)! < config.minGain - 1e-9) return `${numbers} **The held-out results did not improve. The fix may be overfitting.**`;
-  return `${numbers} The held-out results improved too.`;
+  const { adopt, why } = heldoutBacks(heldoutBefore, heldoutAfter, target, config);
+  return `${numbers} **${why}${adopt ? "" : " Do not adopt."}**`;
 }
 
-function roundSection(round: Round, target: Target): string[] {
+/** What to do with the branch, once the run is done and something was kept. */
+function adoption(state: State): string {
+  const { heldoutBefore, heldoutAfter, target, config } = state;
+  if (state.status !== "done" || !state.rounds.some((r) => r.decision === "keep")) return "";
+  if (!heldoutBacks(heldoutBefore!, heldoutAfter!, target!, config).adopt) return "; **do not adopt**, see the held-out results";
+  const flagged = state.rounds.some((r) => r.flag);
+  return `; \`git merge ${state.branch}\` to adopt${flagged ? ", **after reading the flag below**" : ""}`;
+}
+function roundSection(round: Round, target: Target, baselineChars?: number): string[] {
   const lines = ["", `## Round ${round.n}: ${round.decision ?? "unfinished"}`, "", `Target: ${cellKey(target)}`];
   if (round.models.length) lines.push(`Proposed by: ${round.models.join(", ")}`);
   round.rejected.forEach((r, i) => lines.push("", `Rejected proposal ${i + 1}${r.hypothesis ? ` ("${cell(r.hypothesis)}")` : ""}:`, ...r.problems.map((p) => `- ${p}`)));
   if (round.hypothesis) lines.push("", `**Hypothesis:** ${round.hypothesis}`);
   if (round.diff) lines.push("", "```diff", round.diff, "```");
   if (round.commit) lines.push("", `Commit ${round.commit.slice(0, 7)}${round.revertCommit ? `, reverted by ${round.revertCommit.slice(0, 7)}` : ""}.`);
-  if (round.chars !== undefined) lines.push("", `Agent characters per conversation: ${Math.round(round.chars)}.`);
+  if (round.chars !== undefined) lines.push("", `Agent characters per conversation: ${Math.round(round.chars)}${baselineChars ? ` (${signedPercent(replyGrowth(baselineChars, round.chars))} against the baseline)` : ""}.`);
+  if (round.flag) lines.push("", `> **Flag:** ${round.flag}.`);
   if (round.after) lines.push("", ...compare(round.before, round.after, target));
   if (round.reasons.length) lines.push("", `**Decision: ${round.decision}.**`, ...round.reasons.map((r) => `- ${r}`));
   return lines;
@@ -72,8 +71,9 @@ export function buildReport(state: State): string {
     `- Rounds: ${state.rounds.length}, kept: ${kept}`,
     `- Conversations: ${Object.values(state.conversations).reduce((a, b) => a + b, 0)}`,
     `- Agent characters per conversation at the baseline: ${state.baselineChars === undefined ? "not measured yet" : Math.round(state.baselineChars)}`,
-    `- Branch: ${state.branch} (${state.baseBranch} is unchanged${kept && state.status === "done" ? `; \`git merge ${state.branch}\` to adopt` : ""})`,
+    `- Branch: ${state.branch} (${state.baseBranch} is unchanged${adoption(state)})`,
   );
+  for (const round of state.rounds.filter((r) => r.flag)) lines.push("", `> **Flag (round ${round.n}):** ${round.flag}.`);
 
   if (state.baseline) {
     lines.push("", "## Before and after", "");
@@ -94,7 +94,7 @@ export function buildReport(state: State): string {
     );
   }
 
-  for (const round of state.rounds) lines.push(...roundSection(round, state.target!));
+  for (const round of state.rounds) lines.push(...roundSection(round, state.target!, state.baselineChars));
 
   if (state.pauses.length) {
     lines.push("", "## Pauses", "", "None of these reverted a change or counted against one.", "");

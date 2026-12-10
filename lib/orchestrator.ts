@@ -92,6 +92,7 @@ export interface Round {
   before: Cell[];
   after?: Cell[];
   chars?: number; // average agent characters per conversation
+  flag?: string;
   decision?: "keep" | "revert" | "rejected";
   reasons: string[];
 }
@@ -120,6 +121,7 @@ export interface State {
   heldoutBefore?: Cell[];
   baseline?: Cell[];
   baselineChars?: number;
+  currentChars?: number; // with the wording kept so far
   current?: Cell[]; // results of the wording now in place
   currentBatch?: string;
   target?: Target;
@@ -282,7 +284,7 @@ export function buildProposalRequest(setup: Setup, state: State, round: Round): 
     `<policies note="read only">\n${readText("data/policies.md", setup.root)}\n</policies>`,
     `<agent_prompt>\n${texts.agent_prompt}</agent_prompt>`,
     `<tool_descriptions>\n${texts.tool_descriptions}</tool_descriptions>`,
-    `<limit>The change may make the wording at most ${room} characters longer. It is also rejected if the agent then says over ${Math.round(100 * state.config.maxReplyGrowth)}% more per conversation than it did at the start.</limit>`,
+    `<limit>The change may make the wording at most ${room} characters longer. Watch how much the agent then says: over ${Math.round(100 * state.config.flagReplyGrowth)}% more per conversation than at the start is flagged for a person to review, and over ${Math.round(100 * state.config.maxReplyGrowth)}% more is rejected. Of changes that would work equally well, choose the one that makes the agent say less.</limit>`,
     earlier.length ? `<earlier_rounds>\n${earlier.join("\n")}\n</earlier_rounds>` : "",
     retries.length ? `<rejected_just_now note="fix these">\n${retries.join("\n")}\n</rejected_just_now>` : "",
     ...records.map((r, i) => `<failing_conversation n="${i + 1}">\n${renderTranscript(r)}\n\nWhy it failed: ${failureOf(r, target)}\n</failing_conversation>`),
@@ -371,9 +373,11 @@ function settle(setup: Setup, state: State, round: Round, decision: Decision) {
   round.reasons = decision.reasons;
   if (decision.keep) {
     state.current = round.after;
+    state.currentChars = round.chars;
+    round.flag = decision.flag;
     state.currentBatch = `round-${round.n}`;
   }
-  setup.log?.(`round ${round.n}: ${round.decision}: ${decision.reasons.join("; ")}`);
+  setup.log?.(`round ${round.n}: ${round.decision}: ${decision.reasons.join("; ")}${decision.flag ? ` | FLAG: ${decision.flag}` : ""}`);
   save(setup, state);
 }
 
@@ -397,6 +401,7 @@ async function advance(setup: Setup, state: State) {
     const full = state.override?.includes(":") ? first : await mustMeasure(setup, state, "baseline", setup.scenarios, repeats);
     state.baseline = full.cells;
     state.baselineChars = full.chars;
+    state.currentChars = full.chars;
     state.current = state.baseline;
     state.currentBatch = "baseline";
     save(setup, state);
@@ -430,7 +435,7 @@ async function advance(setup: Setup, state: State) {
     }
     round.after = result.cells;
     round.chars = result.chars;
-    settle(setup, state, round, decide(round.before, round.after, state.target!, config, { baseline: state.baselineChars!, after: result.chars }));
+    settle(setup, state, round, decide(round.before, round.after, state.target!, config, { baseline: state.baselineChars!, before: state.currentChars!, after: result.chars }));
   }
 
   state.heldoutAfter = (await mustMeasure(setup, state, "heldout-after", setup.heldout, () => config.heldoutRepeat)).cells;

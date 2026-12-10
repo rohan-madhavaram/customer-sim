@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { CRITERION_IDS, VERDICTS } from "./judge";
 import { loadOrders } from "./orders";
+import { ESCALATABLE } from "./store";
 import { SCENARIO_TYPES, type Order, type Scenario } from "./types";
 
 export const MAX_SCENARIO_TURNS = 30;
@@ -38,6 +39,18 @@ const CHECK_SHAPES: Record<string, Shape> = {
   pending_return_fees: { equals: money },
   escalation_exists: { expected: bool },
   no_forbidden_ticket: {},
+  escalation_only_after_asks: {
+    category: oneOf(ESCALATABLE),
+    asked_pattern: rule((v) => {
+      if (typeof v !== "string" || !v) return false;
+      try {
+        return Boolean(new RegExp(v, "i"));
+      } catch {
+        return false;
+      }
+    }, "a regular expression"),
+    asks: rule((v) => Number.isInteger(v) && (v as number) >= 1, "a whole number of 1 or more"),
+  },
   order_status: { equals: oneOf(["processing", "shipped", "delivered", "cancelled"]) },
   exchange_used: { expected: bool },
   return_reason: { sku: text, reason: oneOf(["changed_mind", "defective", "wrong_item"]) },

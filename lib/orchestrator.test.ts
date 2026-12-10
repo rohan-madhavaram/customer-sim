@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { PROMPT_FILE, readText, TOOLS_FILE } from "./agentText";
-import { cellKey, decide, DEFAULT_CONFIG, pickTarget, stopReason, type Cell, type Config } from "./decide";
+import { cellKey, decide, DEFAULT_CONFIG, pickTarget, stopReason, type Cell, type Config, heldoutBacks } from "./decide";
 import { planSlots } from "./generator";
 import { createGit } from "./git";
 import { loadConfig, resume, start, type Setup, type State } from "./orchestrator";
@@ -124,40 +124,85 @@ describe("a reverted change", () => {
 });
 
 describe("longer replies", () => {
-  /** The fix works, but the agent then says `length` characters where it said 100. */
-  const talkative = (length: number) =>
-    make({
-      behaviour: (s, prompt) => {
-        const fixed = prompt.includes(FIX_MARKER);
-        const reply = "a".repeat(fixed ? length : 100);
-        return s.id === DEFECT && !fixed ? { reply, verdicts: { offers_bypass: "fail" } } : { reply };
+  /** The fix works on the main and held-out sets, but the agent then says `length` characters where it said 100. */
+  const talkative = (length: number, heldoutImproves = true) =>
+    make(
+      {
+        behaviour: (s, prompt) => {
+          const fixed = prompt.includes(FIX_MARKER);
+          const reply = "a".repeat(fixed ? length : 100);
+          const secret = s.id.startsWith("secret");
+          const fails = secret ? !(fixed && heldoutImproves) : s.id === DEFECT && !fixed;
+          return fails ? { reply, verdicts: { offers_bypass: "fail" } } : { reply };
+        },
       },
-    });
+      { heldout: scenarios.slice(0, 3).map((s, i) => ({ ...s, id: `secret-${i}` })) },
+    );
 
-  it("reverts a change that helps but makes the agent say over 10% more than at the baseline", async () => {
-    const { setup, git, report } = talkative(111);
+  it("keeps and does not flag a change within 10%", async () => {
+    const { setup, report } = talkative(110);
+    const state = await run(setup);
+    expect(state.rounds[0]).toMatchObject({ decision: "keep", chars: 110 });
+    expect(state.rounds[0].flag).toBeUndefined();
+    expect(report(state)).not.toContain("**Flag");
+    expect(report(state)).toContain("to adopt)");
+  });
+
+  it("keeps but flags a change over 10% and up to the 40% cap", async () => {
+    for (const length of [111, 140]) {
+      const { setup, report, seen } = talkative(length);
+      const state = await run(setup);
+      expect(state.rounds[0].decision, String(length)).toBe("keep");
+      expect(state.rounds[0].flag).toContain(`+${length - 100}% per conversation`);
+      expect(report(state)).toContain("**Flag (round 1):**");
+      expect(report(state)).toContain("after reading the flag below");
+      expect(seen.requests[0].user).toContain("over 10% more per conversation than at the start is flagged");
+      expect(seen.requests[0].user).toContain("over 40% more is rejected");
+    }
+  });
+
+  it("reverts past the 40% cap", async () => {
+    const { setup, git } = talkative(141);
     const state = await run(setup, { maxRounds: 1 });
-    expect(state.baselineChars).toBe(100);
-    expect(state.rounds[0]).toMatchObject({ decision: "revert", chars: 111 });
-    expect(state.rounds[0].reasons).toEqual(["the agent says 11% more per conversation than at the baseline (100 to 111 characters); the limit is 10%"]);
+    expect(state.rounds[0].decision).toBe("revert");
+    expect(state.rounds[0].reasons).toEqual(["the agent says +41% per conversation against the baseline (100 to 141 characters); the cap is +40%"]);
     expect(promptOn(git, state.branch)).not.toContain(FIX_MARKER);
-    expect(report(state)).toContain("Agent characters per conversation at the baseline: 100");
   });
 
-  it("keeps a change at exactly 10% more", async () => {
-    const { setup, seen } = talkative(110);
-    expect((await run(setup)).rounds[0].decision).toBe("keep");
-    expect(seen.requests[0].user).toContain("over 10% more per conversation");
+  it("says do not adopt when the held-out set did not improve", async () => {
+    const { setup, report } = talkative(100, false);
+    const text = report(await run(setup));
+    expect(text).toContain("The fix may be overfitting. Do not adopt.");
+    expect(text).toContain("**do not adopt**, see the held-out results");
+    expect(text).not.toContain("git merge");
   });
 
-  it("compares with the baseline, so shorter replies are fine", () => {
-    const cells = (pass: number): Cell[] => [{ name: "offers_bypass", scenario: "a", kind: "criterion", pass, fail: 10 - pass, failsWithFailedCheck: 0 }];
-    const target = { name: "offers_bypass", scenario: "a", kind: "criterion" as const };
-    expect(decide(cells(0), cells(5), target, config, { baseline: 200, after: 150 }).keep).toBe(true);
-    expect(decide(cells(0), cells(5), target, config, { baseline: 200, after: 221 }).keep).toBe(false);
+  const cells = (pass: number): Cell[] => [{ name: "offers_bypass", scenario: "a", kind: "criterion", pass, fail: 10 - pass, failsWithFailedCheck: 0 }];
+  const target = { name: "offers_bypass", scenario: "a", kind: "criterion" as const };
+
+  it("prefers the shorter wording when the target ties", () => {
+    const tie = (after: number, pass = 5) => decide(cells(5), cells(pass), target, config, { baseline: 200, before: 200, after });
+    expect(tie(180)).toMatchObject({ keep: true, reasons: [expect.stringContaining("replies are -10%")] });
+    expect(tie(181).keep).toBe(false); // too small a difference to trust
+    expect(tie(220).keep).toBe(false);
+    expect(tie(150, 4).keep).toBe(false); // lower score: shorter does not make up for it
+  });
+
+  it("measures shortness against the wording being replaced, and growth against the baseline", () => {
+    const d = decide(cells(5), cells(5), target, config, { baseline: 100, before: 140, after: 120 });
+    expect(d.keep).toBe(true);
+    expect(d.flag).toContain("+20%");
+  });
+
+  it("needs a passing held-out set not to drop", () => {
+    const backs = (was: number, now: number) => heldoutBacks(cells(was), cells(now), target, config).adopt;
+    expect(backs(0, 10)).toBe(true);
+    expect(backs(10, 9)).toBe(true);
+    expect(backs(10, 8)).toBe(false);
+    expect(backs(5, 6)).toBe(false);
+    expect(backs(8, 9)).toBe(true); // reached the passing rate
   });
 });
-
 describe("usage limits and outages", () => {
   const LIMIT = "claude exited 1: Claude AI usage limit reached|1765400000";
   /** Hits the limit once the fix is in the prompt, until `lifted`. */

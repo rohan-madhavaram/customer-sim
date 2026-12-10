@@ -31,7 +31,10 @@ export function applyWarehouse(state: RunRecord["final_state"], findings: Wareho
   return copy;
 }
 
-export function evaluateCheck(check: Check, state: RunRecord["final_state"]): CheckResult {
+/** What was said and done, for the checks that depend on the order of events. */
+export type Chat = Partial<Pick<RunRecord, "transcript" | "tool_calls">>;
+
+export function evaluateCheck(check: Check, state: RunRecord["final_state"], chat: Chat = {}): CheckResult {
   const result = (passed: boolean, actual: string): CheckResult => ({ check, passed, actual });
   const order = state.orders.find((o) => o.order_id === check.order_id);
   if (!order) return result(false, `${check.order_id} is missing from the final state`);
@@ -90,6 +93,17 @@ export function evaluateCheck(check: Check, state: RunRecord["final_state"]): Ch
       const uncategorised = tickets.some((t) => !t.category);
       return result(true, uncategorised ? "ticket has no category (filed before categories), so it was not judged" : `ticket category ${tickets.map((t) => t.category).join(", ")}`);
     }
+    case "escalation_only_after_asks": {
+      const tickets = state.escalations.filter((e) => !e.order_id || e.order_id.toUpperCase() === check.order_id);
+      if (!tickets.length) return result(true, "no ticket");
+      const wrong = tickets.find((t) => t.category !== check.category);
+      if (wrong) return result(false, `ticket category ${wrong.category ?? "missing"}`);
+      const opened = chat.tool_calls?.find((c) => c.name === "escalate_to_human" && !c.is_error);
+      if (!opened || !chat.transcript) return result(false, "ticket exists, but there is no conversation to show when it was opened");
+      const pattern = new RegExp(check.asked_pattern, "i");
+      const asks = chat.transcript.filter((m) => m.speaker === "customer" && m.turn <= opened.turn && pattern.test(m.text)).length;
+      return result(asks >= check.asks, `ticket opened after ${asks} message(s) asking`);
+    }
     case "order_status":
       return result(order.status === check.equals, `status ${order.status}`);
     case "exchange_used": {
@@ -99,9 +113,9 @@ export function evaluateCheck(check: Check, state: RunRecord["final_state"]): Ch
   }
 }
 
-export function scoreRecord(record: Pick<RunRecord, "final_state" | "scenario_hash">, scenario: Scenario): Scoring {
+export function scoreRecord(record: Pick<RunRecord, "final_state" | "scenario_hash"> & Chat, scenario: Scenario): Scoring {
   const later = scenario.warehouse ? applyWarehouse(record.final_state, scenario.warehouse) : record.final_state;
-  const checks = scenario.checks.map((c) => evaluateCheck(c, c.after_warehouse ? later : record.final_state));
+  const checks = scenario.checks.map((c) => evaluateCheck(c, c.after_warehouse ? later : record.final_state, record));
   const current = scenario.file_hash ?? null;
   return {
     scored_at: new Date().toISOString(), // real clock: bookkeeping only

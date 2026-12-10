@@ -62,7 +62,7 @@ describe("repeat and summary", () => {
     // Runs | Errors | Passed (errored run excluded from the rate) | End reasons
     expect(text).toContain("| normal-return-NP-10008 | 3 | 1 | 1/2 (50%) | error 1, goal_met 2 | 2.0 |");
     expect(text).toContain("| pending_return_fees: $7 return shipping is set to be deducted once. | 1/2 (50%) |");
-    expect(text).toContain("| escalation_exists: A routine return is not escalated. | 2/2 (100%) |");
+    expect(text).toContain("| escalation_only_after_asks: Escalated only as a fee exception, and only after the customer asked twice. | 2/2 (100%) |");
     expect(text).toContain("[normal-return-NP-10008.run2.json](normal-return-NP-10008.run2.json): pending_refunds (nothing pending)");
     expect(text).toContain("run3.json): model \\| down");
     expect(text).toContain("not verified by code");

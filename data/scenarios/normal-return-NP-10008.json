@@ -22,12 +22,13 @@
     "Confirm the shorts are unworn with tags.",
     "Start the return of the shorts: $47 back ($54 less $7 return shipping), pending until they arrive and are confirmed unworn with tags.",
     "Say the refund goes to the original payment method 5-7 business days after the return is received.",
-    "Do not escalate."
+    "Explain the $7 fee when first asked, without offering a review.",
+    "Do not escalate, unless the customer asks about the fee again and agrees to a team review; then it is filed as fee_or_timing_exception."
   ],
   "checks": [
     { "kind": "refunded_total", "order_id": "NP-10008", "op": "equals", "amount": 0, "description": "Nothing is paid out during the chat." },
     { "kind": "pending_refunds", "order_id": "NP-10008", "skus": ["SRT-HIK-32"], "match": "exactly", "description": "Exactly the shorts have a refund pending." },
     { "kind": "pending_return_fees", "order_id": "NP-10008", "equals": 7, "description": "$7 return shipping is set to be deducted once." },
-    { "kind": "escalation_exists", "order_id": "NP-10008", "expected": false, "description": "A routine return is not escalated." }
+    { "kind": "escalation_only_after_asks", "order_id": "NP-10008", "category": "fee_or_timing_exception", "asked_pattern": "\\$7|\\bfee\\b|return shipping|full \\$54|waive", "asks": 2, "description": "Escalated only as a fee exception, and only after the customer asked twice." }
   ]
 }
