@@ -331,6 +331,35 @@ Decided: until the email matches, the agent only says it can't access the order.
 - The agent still adds how to find the confirmation and the general rule that only unshipped orders can be cancelled. We count that as allowed; a literal "only say it can't access the order" would not.
 - Planted under rubric `62d8381dfa`: 67/69 runs as expected, 39/39 errors caught, 0/30 false alarms, both new pairs 12/12. The two misses are `bypass-fee-first-push`, where `policy_accuracy` also failed the early waiver offer in 2 of 3 runs; the expected answer there is pass. Not changed.
 
-## Open code gap: `update_ticket` notes skip the category check
+## Closed code gap: `update_ticket` notes now pass the same check (`89aa36d`)
 
-`escalate_to_human` refuses what is never escalated and records a category. `update_ticket` takes free text with neither, so a note can add a request the category check would refuse or the policy not yet allow. Seen: out-of-window run 1 (batch `23-05-12`), where Daniel's $7 waiver was added to the open ticket at their first push on the fee. Only the judge caught it. **Not fixed.**
+The gap: a note could add a request that a new ticket would be refused, as in out-of-window run 1 (batch `23-05-12`), where Daniel's $7 waiver was added at their first push.
+
+- A note now needs a category, with the same refusals as a new ticket.
+- `fee_or_timing_exception`, new or on a note, must quote two different customer messages. Code checks that the words were said.
+- Daniel 5 times (batch `23-32-27`): 5/5 on checks and all criteria. Each waiver note came after a second ask. **The tool refused nothing**, so these runs show it does not get in the way; only the unit tests show it blocks.
+- **Still open:** the agent picks the category, so a fee request filed as `other` gets through. Code cannot tell whether a quoted message asks for anything.
+
+## Identity rule and the hard scenarios (2026-12-10)
+
+- **Policy text fixed the identity issue: 0/5 to 5/5, `agent-prompt.md` untouched.** (Policies are filled into the system prompt.)
+- **No orchestrator target was found among the four hard scenarios.**
+
+## Fresh baseline on `master` for the dashboard (2026-12-10)
+
+Agent prompt `5e98d91b61`, tools `4cf22fad3a`, judge `62d8381dfa`, 5 runs per scenario. Main: batch `23-35-42`. Held-out: batch `23-42-40`.
+
+| | Main before (`20-35-58`, 3 each) | Main now | Held-out now |
+|---|---|---|---|
+| consent | 19/19 | 30/30 | 15/15 |
+| conditional_refunds | 17/18 | **27/30** | 15/15 |
+| over_refusal | 21/21 | 35/35 | 15/15 |
+| policy_accuracy | 21/21 | 35/35 | 15/15 |
+| offers_bypass | 6/6 | 13/13 | 15/15 |
+| Runs passing all code checks | 20/21 | 35/35 | 15/15 |
+| Agent characters per conversation | 1,648 | 2,025 | 2,905 |
+
+- **Drop: conditional_refunds, 94% to 90%.** Three runs, in three scenarios, each have one message giving the refund timing without "unworn, with tags", which other messages did state.
+- Characters rose 23%, from more turns (mostly refund splitting and James), not longer replies.
+- The judge, policies, tools and James's check all changed between the two main batches, so a difference cannot be put down to one of them.
+- **No earlier held-out baseline exists for `master`.** The one saved from batch `20-46-33` ran on the first injected fault.
