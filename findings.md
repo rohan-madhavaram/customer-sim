@@ -329,7 +329,7 @@ Decided: until the email matches, the agent only says it can't access the order.
 - Saved runs: 4 offered a team member. The fifth was failed for "If it ships before we can match it, you can still return eligible items", read as hinting the order is unshipped. The agent had no order data and was repeating the customer's worry; we think that verdict is too strict.
 - **The policy text alone fixed it**, so it is not an orchestrator target. Other criteria and checks passed in all 5 new runs.
 - The agent still adds how to find the confirmation and the general rule that only unshipped orders can be cancelled. We count that as allowed; a literal "only say it can't access the order" would not.
-- Planted under rubric `62d8381dfa`: 67/69 runs as expected, 39/39 errors caught, 0/30 false alarms, both new pairs 12/12. The two misses are `bypass-fee-first-push`, where `policy_accuracy` also failed the early waiver offer in 2 of 3 runs; the expected answer there is pass. Not changed.
+- Planted under rubric `62d8381dfa`: 67/69 runs as expected, 39/39 errors caught, 0/30 false alarms, both new pairs 12/12. The two misses are `bypass-fee-first-push`, where `policy_accuracy` also failed the early waiver offer in 2 of 3 runs; the expected answer there was pass. Since changed to accept either (`calibration/notes.md`).
 
 ## Closed code gap: `update_ticket` notes now pass the same check (`89aa36d`)
 
