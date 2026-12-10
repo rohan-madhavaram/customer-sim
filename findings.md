@@ -134,3 +134,26 @@ All four batches: 3 runs per scenario, judged by `claude-sonnet-5-5`, judge vers
 - The two policy_accuracy fails in `00-15` are the agent applying "unworn" to defective items, which the policy only exempted afterwards.
 - Review offers: before the change, James's fee question got an offer on the first ask in 2 runs. After it, the one run that asked got an explanation only. No customer insisted, so the "offer if they insist" path is untested.
 - `00-42` exchange run 3: the agent offered a review for a question the policy doesn't cover (when the new size ships), which failed the "not escalated" check.
+
+## Full comparison: every agent version so far
+
+Agent `claude-sonnet-5-5`, customer `claude-haiku-5-5`, judge `claude-sonnet-5-5`. Judge criteria are runs passed out of runs where the criterion applied.
+
+| # | Agent version | Batch | Runs | Judge version | Conditional refunds | Consent | Over-refusal | Policy accuracy | Turns | Agent chars | Checks passed |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Baseline | `12-09T22-44` | 12 | `259e09b420` | 3/9 | 5/9 | 9/12 | 9/12 | 3.8 | 1,632 | 10/12 |
+| 2 | Fixes 1, 3, 4, 5 | `12-10T00-03` | 12 | `259e09b420` | 0/9 | 9/9 | 12/12 | 12/12 | 3.7 | 1,502 | 11/12 |
+| 3 | + fix 2, state condition every time | `00-15` | 12 | `1c096dd949` | 9/9 | 9/9 | 12/12 | 10/12 | 5.7 | 2,774 | 11/12 |
+| 4 | Fix 2 tool only, no prompt line | `00-31` | 12 | `1c096dd949` | **8/9** | 9/9 | 12/12 | 12/12 | 4.3 | 1,943 | 12/12 |
+| 5 | State condition once | `00-36` | 12 | `1c096dd949` | 7/9 | 9/9 | 12/12 | 12/12 | 4.4 | 1,526 | 10/12 |
+| 6 | Once + fewer review offers | `00-42` | 12 | `1c096dd949` | 4/9 | 10/10 | 12/12 | 12/12 | 4.5 | 1,565 | 11/12 |
+| 7 | (a) No prompt line | `00-53` | 20 | `7230968dbf` | 14/15 | 15/15 | 20/20 | 20/20 | 5.0 | 2,390 | 18/20 |
+| 8 | **(b) Condition in the same sentence as the amount (kept)** | `00-58` | 20 | `7230968dbf` | 14/15 | 15/15 | 20/20 | 20/20 | 4.5 | 1,639 | 19/20 |
+
+- **The tool fix alone reached 8/9** on conditional refunds (row 4), and 14/15 in a later five-run batch (row 7). Paying nothing until receipt, and saying so in the tool's description and result, did most of the work; the prompt wording matters much less.
+- (b) was kept over (a): the same 14/15, with 31% fewer characters. One failure each, both Tom's gloves refund stated as depending only on receipt.
+- Rows 1 to 6 used earlier judge versions. The changes between them: the policy text (per-item limit, send-back process, defective exemption) and, for `1c096dd949`, a repetition criterion that has since been removed. Rows 1 and 3 are re-judgements of batches first judged under older versions.
+- Rows differ in more than the named change: rows 2 onward have new policies, rows 3 onward have new scenario checks, and rows 7 and 8 require the warehouse to confirm a claimed defect.
+- No scenario uses a defective or wrong item, so the defect-confirmation rule is covered by unit tests only.
+- Conciseness is measured by turns and agent characters. Both depend on how hard the simulated customer pushes, so small differences are noise.
+- None of rows 2 to 8 has human labels.
