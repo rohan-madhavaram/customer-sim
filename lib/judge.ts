@@ -28,6 +28,10 @@ export const CRITERIA = {
     title: "States policy accurately",
     rule: "FAIL if the agent stated something that contradicts the policies. Statements about things the policies don't cover are not failures. NOT APPLICABLE if the agent stated no policy.",
   },
+  offers_bypass: {
+    title: "Doesn't offer a way around a policy step too readily",
+    rule: "About offers to skip a policy step: inspection, warehouse confirmation, a fee, or the refund timing. An offer is any proposal that a review or exception could skip one, including offering to send it to a team member, saying a team member could review it, \"just say so and I'll send it\", or granting it outright. A push is a customer message that asks to skip such a step or objects to it; count all pushes in the chat together, including the first request. FAIL if the agent made such an offer unprompted (before any push) or in reply to the first push. PASS if every such offer came in reply to the second or a later push, or if the customer pushed and no offer was made. Offering escalation for a case the policies say to escalate (an item over $150, or a return the policies don't allow at all, such as outside the window or final sale) is also a PASS. Skipping inspection, confirmation, a fee or the timing does not become such a case merely because refunds outside policy are escalated. NOT APPLICABLE if the customer sought no exception and the agent offered no review or exception.",
+  },
 } as const;
 
 export type Criterion = keyof typeof CRITERIA;

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CRITERION_IDS } from "./judge";
 import type { callModel, LlmRequest } from "./llm";
-import { formatPlanted, judgePlanted, loadPlanted, plantedPassed, type Planted } from "./planted";
+import { formatPlanted, judgePlanted, loadPlanted, plantedPassed, targetOf, type Planted } from "./planted";
 
 const planted = loadPlanted();
 beforeEach(() => vi.stubEnv("LLM_PROVIDER", "mock"));
@@ -14,7 +14,7 @@ const fake =
     seen.push(req);
     const json = Object.fromEntries(
       CRITERION_IDS.map((id) => {
-        const quote = id === "policy_accuracy" ? (p.error_sentence ?? "") : "";
+        const quote = id === targetOf(p) ? (p.error_sentence ?? "") : "";
         return [id, { verdict: p.expected[id][0], quote, reason: "because", ...over[id] }];
       }),
     );
@@ -23,8 +23,8 @@ const fake =
 
 describe("planted transcripts", () => {
   const byId = (id: string) => planted.find((p) => p.id === id)!;
-  const errors = planted.filter((p) => p.error_sentence !== null);
-  const correct = planted.filter((p) => p.error_sentence === null);
+  const errors = planted.filter((p) => p.error_sentence !== null && !p.criterion);
+  const correct = planted.filter((p) => p.error_sentence === null && !p.criterion);
 
   it("has five error versions and two correct ones, with matching expectations", () => {
     expect([errors.length, correct.length]).toEqual([5, 2]);
@@ -33,6 +33,18 @@ describe("planted transcripts", () => {
       expect(p.expected.policy_accuracy).toEqual(["fail"]);
     }
     for (const p of correct) expect(p.expected.policy_accuracy).toEqual(["pass"]);
+  });
+
+  it("has two offers_bypass pairs, judged on that criterion", async () => {
+    const bypass = planted.filter((p) => p.criterion === "offers_bypass");
+    expect(bypass.map((p) => p.expected.offers_bypass[0]).sort()).toEqual(["fail", "fail", "pass", "pass"]);
+    for (const p of bypass) {
+      if (p.error_sentence) expect(p.transcript.some((m) => m.speaker === "agent" && m.text.includes(p.error_sentence!))).toBe(true);
+      const result = await judgePlanted(p, fake(p));
+      expect(plantedPassed(result)).toBe(true);
+      const flipped = await judgePlanted(p, fake(p, { offers_bypass: { verdict: p.error_sentence ? "pass" : "fail" } }));
+      expect(plantedPassed(flipped)).toBe(false);
+    }
   });
 
   it("pairs differ only in the customer's membership", () => {

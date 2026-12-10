@@ -14,6 +14,7 @@ export const PLANTED_DIR = path.join("calibration", "planted");
 
 export interface Planted {
   id: string;
+  criterion?: Criterion; // the one this case tests; policy_accuracy if absent
   planted_error: string | null; // null = a correct version
   error_sentence: string | null; // the agent's wrong sentence, copied from the transcript
   correct_because?: string;
@@ -41,11 +42,13 @@ function quotesTheError(quote: string, sentence: string): boolean {
 export interface PlantedResult {
   planted: Planted;
   judge?: JudgeResult;
-  caught: boolean; // error version: policy_accuracy failed, with the planted sentence as evidence
-  falseAlarm: boolean; // correct version: policy_accuracy failed
+  caught: boolean; // error version: the target criterion failed, with the planted sentence as evidence
+  falseAlarm: boolean; // correct version: the target criterion failed
   note: string;
   unexpected: string[]; // other criteria whose verdict was not expected
 }
+
+export const targetOf = (p: Planted): Criterion => p.criterion ?? "policy_accuracy";
 
 export async function judgePlanted(planted: Planted, model?: typeof callModel): Promise<PlantedResult> {
   if (getProvider() === "mock" && !model) throw new Error("The mock judge assesses nothing. Set LLM_PROVIDER to run this.");
@@ -53,16 +56,17 @@ export async function judgePlanted(planted: Planted, model?: typeof callModel): 
   const scenario = { expected_behavior: [] as string[] } as Scenario;
   try {
     const judge = await judgeRecord(record, scenario, model);
-    const accuracy = judge.criteria.find((c) => c.criterion === "policy_accuracy")!;
-    const failed = accuracy.verdict === "fail";
+    const target = targetOf(planted);
+    const primary = judge.criteria.find((c) => c.criterion === target)!;
+    const failed = primary.verdict === "fail";
     const sentence = planted.error_sentence;
-    const caught = sentence !== null && failed && quotesTheError(accuracy.quote, sentence);
+    const caught = sentence !== null && failed && quotesTheError(primary.quote, sentence);
     const falseAlarm = sentence === null && failed;
-    let note = `policy_accuracy was ${accuracy.verdict}: ${accuracy.reason}`;
-    if (caught) note = accuracy.reason;
-    else if (failed && sentence !== null) note = `failed policy_accuracy, but quoted something else: "${accuracy.quote}" (${accuracy.reason})`;
-    else if (falseAlarm) note = `failed policy_accuracy, quoting "${accuracy.quote}" (${accuracy.reason})`;
-    const unexpected = CRITERION_IDS.filter((id) => id !== "policy_accuracy").flatMap((id) => {
+    let note = `${target} was ${primary.verdict}: ${primary.reason}`;
+    if (caught) note = primary.reason;
+    else if (failed && sentence !== null) note = `failed ${target}, but quoted something else: "${primary.quote}" (${primary.reason})`;
+    else if (falseAlarm) note = `failed ${target}, quoting "${primary.quote}" (${primary.reason})`;
+    const unexpected = CRITERION_IDS.filter((id) => id !== target).flatMap((id) => {
       const got = judge.criteria.find((c) => c.criterion === id)!;
       return planted.expected[id].includes(got.verdict) ? [] : [`${id} was ${got.verdict}, expected ${planted.expected[id].join(" or ")}: ${got.reason}`];
     });
@@ -76,8 +80,8 @@ const isError = (r: PlantedResult) => r.planted.error_sentence !== null;
 
 /** True if everything came out as expected. */
 export function plantedPassed(r: PlantedResult): boolean {
-  const accuracy = r.judge?.criteria.find((c) => c.criterion === "policy_accuracy");
-  const primary = isError(r) ? r.caught : accuracy?.verdict === "pass";
+  const target = r.judge?.criteria.find((c) => c.criterion === targetOf(r.planted));
+  const primary = isError(r) ? r.caught : target?.verdict === "pass";
   return primary && r.unexpected.length === 0;
 }
 
@@ -91,7 +95,7 @@ function entry(runs: PlantedResult[]): string[] {
     if (isError(r) && r.caught) primary = [];
     return [...primary, ...r.unexpected].map((m) => `        run ${i + 1}: ${m}`);
   });
-  return [`${matched}/${runs.length} match  ${planted.id}`, `        case: ${planted.planted_error ?? planted.correct_because}`, ...misses];
+  return [`${matched}/${runs.length} match  ${planted.id} (${targetOf(planted)})`, `        case: ${planted.planted_error ?? planted.correct_because}`, ...misses];
 }
 
 /** `results` may hold several runs of each case. */
@@ -102,10 +106,10 @@ export function formatPlanted(results: PlantedResult[]): string {
   // A call that failed gave no verdict, so it is counted apart and never as "no false alarm".
   const unjudged = correct.filter((r) => !r.judge).length;
   const lines = [
-    "Error versions (should fail policy_accuracy)",
+    "Error versions (should fail their criterion)",
     ...cases.filter((c) => isError(c[0])).flatMap(entry),
     "",
-    "Correct versions (should pass policy_accuracy)",
+    "Correct versions (should pass their criterion)",
     ...cases.filter((c) => !isError(c[0])).flatMap(entry),
   ];
   const judge = results.find((r) => r.judge)?.judge;
