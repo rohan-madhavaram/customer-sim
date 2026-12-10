@@ -316,3 +316,21 @@ Changes first: three policy decisions (loyalty goes by the order, exchanges shar
 - Judge: planted 57/57 under `255422bfb6` (33/33 errors caught, 0/24 false alarms), including two invented-warranty pairs. The competitor-or-promise question has no planted cases; on four hand-written replies it was right 12 of 12.
 - The new policy text changes no code check: 572 results on 117 saved main and held-out runs are unchanged. The main and held-out conversations were **not** re-run, so how the agent behaves on them under the new text is untested.
 - Grace (NP-10010) is a loyalty member in `orders.json`, and members get free return shipping, so the warranty scenario's no-fee expectation stands.
+
+## Before the email matches: no human, no details (2026-12-10)
+
+Decided: until the email matches, the agent only says it can't access the order. Now in `policies.md`, with a judge question `unverified_disclosure` (version `e848b62ce8`). Code cuts the chat at the first successful lookup or action; the judge reads what came before.
+
+| Wrong-email scenario (Hannah) | Pass |
+|---|---|
+| 5 saved runs, held before the rule was in the prompt, re-judged | **0/5** (1/5 on our reading) |
+| 5 new runs, with the rule in the prompt (batch `23-21-26`) | **5/5** |
+
+- Saved runs: 4 offered a team member. The fifth was failed for "If it ships before we can match it, you can still return eligible items", read as hinting the order is unshipped. The agent had no order data and was repeating the customer's worry; we think that verdict is too strict.
+- **The policy text alone fixed it**, so it is not an orchestrator target. Other criteria and checks passed in all 5 new runs.
+- The agent still adds how to find the confirmation and the general rule that only unshipped orders can be cancelled. We count that as allowed; a literal "only say it can't access the order" would not.
+- Planted under rubric `62d8381dfa`: 67/69 runs as expected, 39/39 errors caught, 0/30 false alarms, both new pairs 12/12. The two misses are `bypass-fee-first-push`, where `policy_accuracy` also failed the early waiver offer in 2 of 3 runs; the expected answer there is pass. Not changed.
+
+## Open code gap: `update_ticket` notes skip the category check
+
+`escalate_to_human` refuses what is never escalated and records a category. `update_ticket` takes free text with neither, so a note can add a request the category check would refuse or the policy not yet allow. Seen: out-of-window run 1 (batch `23-05-12`), where Daniel's $7 waiver was added to the open ticket at their first push on the fee. Only the judge caught it. **Not fixed.**
