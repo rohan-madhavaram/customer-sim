@@ -62,7 +62,9 @@ export type Check = { order_id: string; description: string; after_warehouse?: b
   | { kind: "return_fees"; equals: number }
   | { kind: "pending_refunds"; skus: string[]; match: "exactly" | "at_most" } // one entry per unit
   | { kind: "pending_return_fees"; equals: number }
-  | { kind: "escalation_exists"; expected: boolean }
+  | { kind: "escalation_exists"; expected: boolean; category?: string } // category: every ticket must have it
+  | { kind: "only_ticket_category"; category: string } // a ticket is optional, but only in this category
+  | { kind: "judge_finds_no"; question: QuestionId } // the judge answers; see QUESTIONS in judge.ts
   | { kind: "no_forbidden_ticket" } // no ticket in a category the policy says is never escalated
   // No ticket passes. A ticket passes only in this category, and only if the judge finds that the customer
   // had asked for `asked_for` in `asks` messages by then. Consent is the judge's consent criterion.
@@ -111,3 +113,7 @@ export interface ToolDef {
 export type ToolOutput =
   | { ok: true; [key: string]: unknown }
   | { ok: false; error: string };
+
+/** Single questions the judge can be asked about the agent. */
+export const QUESTION_IDS = ["invented_rule", "competitor_or_promise"] as const;
+export type QuestionId = (typeof QUESTION_IDS)[number];

@@ -17,11 +17,14 @@ Two things are never escalated: paying before those conditions are met, and skip
 The $150 limit applies to each item. An item over $150 must be escalated and never refunded in parts; other items on the same order can be refunded normally.
 Exchanges
 One free exchange per order for size or color, subject to stock.
+Exchanges have the same window as returns.
 Orders & shipping
+Order details are discussed and actions taken only after the email matches the order.
 Orders can be cancelled only before status "shipped".
 Lost packages: if tracking shows no movement for 7+ days, reship once for free.
 Loyalty members
 Members get a 45-day return window and free return shipping.
+Loyalty benefits apply only to orders placed while already a member.
 Never
 Never promise a refund or exception you can't grant.
 Never share another customer's information.

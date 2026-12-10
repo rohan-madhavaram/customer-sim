@@ -2,7 +2,7 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { scoreRecord } from "./evaluator";
-import { asksCheck, asksVersion, judgeModel, judgeRecord, judgeVersion, ticketTurn } from "./judge";
+import { asksCheck, asksVersion, judgeModel, judgeRecord, judgeVersion, questionsOf, questionVersion, ticketTurn } from "./judge";
 import { callModel, getProvider } from "./llm";
 import { readRecords, writeSummary, type SavedRun } from "./report";
 import type { Scenario } from "./types";
@@ -33,8 +33,10 @@ export async function judgeDir(dir: string, scenarios: Scenario[], options: Judg
     const now = judgeVersion(scenario);
     const check = asksCheck(scenario);
     const asksCurrent = !check || ticketTurn(record) === null || old.asks?.prompt_hash === asksVersion(check.asked_for);
+    const answersCurrent = questionsOf(scenario).every((id) => old.answers?.[id]?.prompt_hash === questionVersion(id));
     const same =
       asksCurrent &&
+      answersCurrent &&
       old.provider === provider &&
       old.model.requested === requested &&
       old.prompt_hash === now.prompt_hash &&
@@ -54,7 +56,7 @@ export async function judgeDir(dir: string, scenarios: Scenario[], options: Judg
         const scenario = scenarios.find((s) => s.id === run.record.scenario_id)!;
         run.record.judge = await judgeRecord(run.record, scenario, model);
         // A check that waits on the judge can only be scored now.
-        if (run.record.judge.asks) run.record.scoring = scoreRecord(run.record, scenario);
+        if (run.record.judge.asks || run.record.judge.answers) run.record.scoring = scoreRecord(run.record, scenario);
         writeFileSync(path.join(dir, run.file), JSON.stringify(run.record, null, 2) + "\n");
         judged++;
         onDone?.(run);

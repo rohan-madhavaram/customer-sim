@@ -6,7 +6,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { rescoreDir } from "../lib/report";
-import { loadScenarios } from "../lib/scenarios";
+import { loadAllScenarios } from "../lib/scenarios";
 
 function main() {
   const args = process.argv.slice(2);
@@ -18,7 +18,7 @@ function main() {
   const missing = dirs.filter((d) => !existsSync(d));
   if (missing.length) throw new Error(`No such run folder: ${missing.join(", ")}`);
 
-  const scenarios = loadScenarios();
+  const scenarios = loadAllScenarios();
   for (const dir of dirs) {
     const { summary, runs, skipped } = rescoreDir(dir, scenarios);
     const counted = runs.filter((r) => r.record.end_reason !== "error");

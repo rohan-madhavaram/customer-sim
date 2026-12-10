@@ -8,7 +8,7 @@ import { judgeModel } from "../lib/judge";
 import { judgeDir } from "../lib/judgeDir";
 import { getProvider } from "../lib/llm";
 import { resolveRunDirs } from "../lib/report";
-import { loadScenarios } from "../lib/scenarios";
+import { loadAllScenarios } from "../lib/scenarios";
 
 async function main() {
   const { values, positionals } = parseArgs({
@@ -18,7 +18,7 @@ async function main() {
   if (values.mock) process.env.LLM_PROVIDER = "mock";
   if (!positionals.length) throw new Error("Say which run folder to judge: npm run judge <folder>");
 
-  const scenarios = loadScenarios();
+  const scenarios = loadAllScenarios();
   for (const dir of resolveRunDirs(positionals)) {
     console.log(`Judging ${dir} | provider: ${getProvider()} | judge model: ${getProvider() === "mock" ? "mock" : judgeModel()}`);
     const { summary, judged, alreadyJudged, errors, skipped } = await judgeDir(dir, scenarios, {

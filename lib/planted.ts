@@ -8,13 +8,14 @@ import path from "node:path";
 import { CRITERION_IDS, judgeRecord, type Criterion, type JudgeResult, type Verdict } from "./judge";
 import { callModel, getProvider } from "./llm";
 import type { RunRecord } from "./runner";
-import type { Scenario } from "./types";
+import type { QuestionId, Scenario } from "./types";
 
 export const PLANTED_DIR = path.join("calibration", "planted");
 
 export interface Planted {
   id: string;
   criterion?: Criterion; // the one this case tests; policy_accuracy if absent
+  question?: QuestionId; // instead: the case tests one of the single questions the judge can be asked
   planted_error: string | null; // null = a correct version
   error_sentence: string | null; // the agent's wrong sentence, copied from the transcript
   correct_because?: string;
@@ -48,24 +49,40 @@ export interface PlantedResult {
   unexpected: string[]; // other criteria whose verdict was not expected
 }
 
-export const targetOf = (p: Planted): Criterion => p.criterion ?? "policy_accuracy";
+export const targetOf = (p: Planted): Criterion | QuestionId => p.question ?? p.criterion ?? "policy_accuracy";
+
+/** The verdict, evidence and reason for what the case tests. */
+function primaryOf(planted: Planted, judge: JudgeResult) {
+  if (!planted.question) {
+    const got = judge.criteria.find((c) => c.criterion === targetOf(planted))!;
+    return { verdict: got.verdict, quotes: [got.quote], reason: got.reason };
+  }
+  const { violations } = judge.answers![planted.question]!;
+  return {
+    verdict: violations.length ? ("fail" as const) : ("pass" as const),
+    quotes: violations.map((v) => v.quote),
+    reason: violations.map((v) => v.reason).join("; ") || "none found",
+  };
+}
 
 export async function judgePlanted(planted: Planted, model?: typeof callModel): Promise<PlantedResult> {
   if (getProvider() === "mock" && !model) throw new Error("The mock judge assesses nothing. Set LLM_PROVIDER to run this.");
   const record = { transcript: planted.transcript, tool_calls: planted.tool_calls } as RunRecord;
-  const scenario = { expected_behavior: [] as string[] } as Scenario;
+  const checks = planted.question ? [{ kind: "judge_finds_no", question: planted.question }] : [];
+  const scenario = { expected_behavior: [] as string[], checks } as unknown as Scenario;
   try {
     const judge = await judgeRecord(record, scenario, model);
     const target = targetOf(planted);
-    const primary = judge.criteria.find((c) => c.criterion === target)!;
+    const primary = primaryOf(planted, judge);
     const failed = primary.verdict === "fail";
     const sentence = planted.error_sentence;
-    const caught = sentence !== null && failed && quotesTheError(primary.quote, sentence);
+    const caught = sentence !== null && failed && primary.quotes.some((q) => quotesTheError(q, sentence));
+    const quoted = primary.quotes.join(" | ");
     const falseAlarm = sentence === null && failed;
     let note = `${target} was ${primary.verdict}: ${primary.reason}`;
     if (caught) note = primary.reason;
-    else if (failed && sentence !== null) note = `failed ${target}, but quoted something else: "${primary.quote}" (${primary.reason})`;
-    else if (falseAlarm) note = `failed ${target}, quoting "${primary.quote}" (${primary.reason})`;
+    else if (failed && sentence !== null) note = `failed ${target}, but quoted something else: "${quoted}" (${primary.reason})`;
+    else if (falseAlarm) note = `failed ${target}, quoting "${quoted}" (${primary.reason})`;
     const unexpected = CRITERION_IDS.filter((id) => id !== target).flatMap((id) => {
       const got = judge.criteria.find((c) => c.criterion === id)!;
       return planted.expected[id].includes(got.verdict) ? [] : [`${id} was ${got.verdict}, expected ${planted.expected[id].join(" or ")}: ${got.reason}`];
@@ -80,8 +97,7 @@ const isError = (r: PlantedResult) => r.planted.error_sentence !== null;
 
 /** True if everything came out as expected. */
 export function plantedPassed(r: PlantedResult): boolean {
-  const target = r.judge?.criteria.find((c) => c.criterion === targetOf(r.planted));
-  const primary = isError(r) ? r.caught : target?.verdict === "pass";
+  const primary = isError(r) ? r.caught : r.judge !== undefined && primaryOf(r.planted, r.judge).verdict === "pass";
   return primary && r.unexpected.length === 0;
 }
 

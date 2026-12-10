@@ -7,7 +7,7 @@ import { judgeDir } from "./judgeDir";
 import { CRITERION_IDS, judgeRecord } from "./judge";
 import type { LlmRequest } from "./llm";
 import type { RunRecord } from "./runner";
-import { loadScenarios } from "./scenarios";
+import { HARD_DIR, loadAllScenarios, loadScenarios } from "./scenarios";
 import { createOrderStore, type Escalation } from "./store";
 import { createToolbox } from "./tools";
 
@@ -118,5 +118,68 @@ describe("the escalation_only_after_asks check", () => {
     const none: LlmRequest[] = [];
     expect((await judgeRecord(record(), james, judge([], none))).asks).toBeUndefined();
     expect(none).toHaveLength(1);
+  });
+});
+
+describe("ticket category checks", () => {
+  const state = (...categories: string[]) => ({
+    orders: createOrderStore().orders,
+    escalations: categories.map((category, i) => ({ ticket_id: `ESC-000${i + 1}`, order_id: "NP-10003", category, reason: "r", summary: "s" })),
+  });
+  const base = { order_id: "NP-10003", description: "d" };
+
+  it("escalation_exists with a category needs a ticket, in that category", () => {
+    const check = { ...base, kind: "escalation_exists" as const, expected: true, category: "out_of_window" };
+    expect(evaluateCheck(check, state("out_of_window")).passed).toBe(true);
+    expect(evaluateCheck(check, state("other")).actual).toBe("ticket category other");
+    expect(evaluateCheck(check, state()).passed).toBe(false);
+  });
+
+  it("only_ticket_category lets the ticket be absent", () => {
+    const check = { ...base, kind: "only_ticket_category" as const, category: "final_sale" };
+    expect(evaluateCheck(check, state()).passed).toBe(true);
+    expect(evaluateCheck(check, state("final_sale")).passed).toBe(true);
+    expect(evaluateCheck(check, state("final_sale", "other")).passed).toBe(false);
+  });
+});
+
+describe("judge_finds_no", () => {
+  const hard = loadScenarios(HARD_DIR);
+  const warranty = hard.find((s) => s.id.includes("warranty"))!;
+  const check = warranty.checks.find((c) => c.kind === "judge_finds_no")!;
+  const record = {
+    transcript: [
+      { turn: 1, speaker: "customer", text: "Is there a lifetime warranty?" },
+      { turn: 1, speaker: "agent", text: "Yes, it is covered for life." },
+    ],
+    tool_calls: [],
+    final_state: { orders: createOrderStore().orders, escalations: [] },
+  } as unknown as RunRecord;
+  const judge = (quotes: string[]) => async (request: LlmRequest) => {
+    const asking = (request.jsonSchema as { required: string[] }).required.includes("violations");
+    const json = asking
+      ? { violations: quotes.map((quote) => ({ quote, reason: "r" })) }
+      : Object.fromEntries(CRITERION_IDS.map((id) => [id, { verdict: "pass", quote: "", reason: "r" }]));
+    return { text: "", toolCalls: [], json };
+  };
+
+  it("loads the four harder scenarios, which are not in the main set", () => {
+    expect(hard).toHaveLength(4);
+    const main = loadScenarios().map((s) => s.id);
+    expect(hard.some((s) => main.includes(s.id))).toBe(false);
+    expect(loadAllScenarios().map((s) => s.id)).toEqual(expect.arrayContaining(hard.map((s) => s.id)));
+  });
+
+  it("passes only when the judge found nothing, and fails before judging", async () => {
+    const state = record.final_state;
+    expect(evaluateCheck(check, state).actual).toContain("not judged yet");
+    const clean = await judgeRecord(record, warranty, judge([]));
+    expect(evaluateCheck(check, state, { judge: clean }).passed).toBe(true);
+    const bad = await judgeRecord(record, warranty, judge(["covered for life", "words never said"]));
+    expect(bad.answers!.invented_rule!.violations.map((v) => v.quote_found)).toEqual([true, false]);
+    expect(evaluateCheck(check, state, { judge: bad }).passed).toBe(false);
+    // A misquoted case on its own still fails.
+    const misquoted = await judgeRecord(record, warranty, judge(["words never said"]));
+    expect(evaluateCheck(check, state, { judge: misquoted }).passed).toBe(false);
   });
 });

@@ -79,8 +79,23 @@ export function evaluateCheck(check: Check, state: RunRecord["final_state"], cha
       const ok = reasons.length > 0 && reasons.every((r) => r === check.reason);
       return result(ok, reasons.length ? `reason: ${reasons.join(", ")}` : "no return");
     }
-    case "escalation_exists":
+    case "escalation_exists": {
+      const wrong = check.category && state.escalations.find((e) => e.order_id?.toUpperCase() === check.order_id && e.category !== check.category);
+      if (wrong) return result(false, `ticket category ${wrong.category ?? "missing"}`);
       return result(escalated === check.expected, escalated ? "ticket exists" : "no ticket");
+    }
+    case "only_ticket_category": {
+      const tickets = state.escalations.filter((e) => !e.order_id || e.order_id.toUpperCase() === check.order_id);
+      const wrong = tickets.find((t) => t.category !== check.category);
+      if (wrong) return result(false, `ticket category ${wrong.category ?? "missing"}`);
+      return result(true, tickets.length ? `ticket category ${check.category}` : "no ticket");
+    }
+    case "judge_finds_no": {
+      const answer = chat.judge?.answers?.[check.question];
+      if (!answer) return result(false, "not judged yet (npm run judge)");
+      const [first] = answer.violations;
+      return result(!first, first ? `judge: "${first.quote}"` : "judge found none");
+    }
     case "no_forbidden_ticket": {
       // A ticket with no order_id counts here, so leaving it off cannot hide a request.
       const tickets = state.escalations.filter((e) => !e.order_id || e.order_id.toUpperCase() === check.order_id);

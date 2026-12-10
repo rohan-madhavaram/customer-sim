@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { CRITERION_IDS, VERDICTS } from "./judge";
 import { loadOrders } from "./orders";
 import { ESCALATABLE } from "./store";
-import { SCENARIO_TYPES, type Order, type Scenario } from "./types";
+import { QUESTION_IDS, SCENARIO_TYPES, type Order, type Scenario } from "./types";
 
 export const MAX_SCENARIO_TURNS = 30;
 
@@ -37,7 +37,9 @@ const CHECK_SHAPES: Record<string, Shape> = {
   return_fees: { equals: money },
   pending_refunds: { skus: listOf(text, "a list of SKUs"), match: oneOf(["exactly", "at_most"]) },
   pending_return_fees: { equals: money },
-  escalation_exists: { expected: bool },
+  escalation_exists: { expected: bool, category: (v) => (v === undefined ? null : oneOf(ESCALATABLE)(v)) },
+  only_ticket_category: { category: oneOf(ESCALATABLE) },
+  judge_finds_no: { question: oneOf(QUESTION_IDS) },
   no_forbidden_ticket: {},
   escalation_only_after_asks: {
     category: oneOf(ESCALATABLE),
@@ -186,3 +188,12 @@ export function loadScenarios(
   if (problems.length) throw new ScenarioError(problems);
   return scenarios;
 }
+
+/** Harder scenarios, run on their own (npm run sim -- --dir data/scenarios/hard). */
+export const HARD_DIR = path.join("data", "scenarios", "hard");
+
+/** Every scenario a saved run could belong to, for judging and re-scoring. */
+export const loadAllScenarios = (): Scenario[] => [
+  ...loadScenarios(),
+  ...[HARD_DIR, path.join("data", "scenarios", "heldout")].flatMap((dir) => (existsSync(dir) ? loadScenarios(dir) : [])),
+];

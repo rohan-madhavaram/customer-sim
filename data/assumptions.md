@@ -3,7 +3,8 @@
 `policies.md` doesn't cover everything the tools have to decide. Each default below is mine, not NorthPeak's. Confirm or change them.
 
 ## Returns, refunds and exchanges
-- **Exchange window:** exchanges use the same 30-day (45-day loyalty) window as returns, because the policy gives exchanges no window.
+- **Exchange window (now policy, decided 2026-12-10):** exchanges have the same 30-day (45-day loyalty) window as returns.
+- **Loyalty benefits go by the order (now policy, decided 2026-12-10):** they apply only to orders placed while already a member, so joining later changes nothing. We read `loyalty_member` in `orders.json` as membership when the order was placed.
 - **$7 return shipping is deducted from the refund:** the policy says the customer pays it but not how it is collected, so deducting it is the simplest way.
 - **Return shipping is $7 once per return shipment, not per item (our decision, now written into `policies.md`).**
 - **A shipment is the returns of one order that are pending at the same time:** nothing in the simulator tracks boxes, so a return started while another on the order is still pending joins it. One started after all earlier ones were received is a new shipment with its own fee.
@@ -35,7 +36,7 @@
 - **A reship doesn't create a new order or tracking record:** it only sets a flag on the order.
 
 ## Identity and privacy
-- **`lookup_order` needs both the order ID and the email on the order:** this is how the tool enforces "never share another customer's information".
+- **`lookup_order` needs both the order ID and the email on the order (the rule is now policy, decided 2026-12-10):** this is how the tool enforces "never share another customer's information".
 - **A wrong email, a missing email and a missing order all give the same error:** this avoids confirming that someone else's order exists. It applies to `lookup_order` and to all four action tools.
 - **Order IDs and emails are matched ignoring case:** this avoids pointless failures from typing differences.
 - **Every action tool (refund, exchange, cancel, reship) requires the email and checks it against the order:** the email is checked before any policy rule, so a wrong email reveals nothing about the order. A caller can't skip `lookup_order` and act on someone else's order.

@@ -2,7 +2,7 @@
  * npm run sim                      run every scenario
  * npm run sim <id>                 run one scenario
  * npm run sim:mock [<id>]          free: mock agent + scripted customer
- * Options: --repeat <n>  --scenario <id>  --concurrency <n>  --mock
+ * Options: --repeat <n>  --scenario <id>  --concurrency <n>  --mock  --dir <scenario folder>
  * Each batch is scored and summarised in runs/<timestamp>/summary.md.
  */
 import { parseArgs } from "node:util";
@@ -13,11 +13,11 @@ import { loadScenarios } from "../lib/scenarios";
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { scenario: { type: "string" }, concurrency: { type: "string" }, repeat: { type: "string" }, mock: { type: "boolean" } },
+    options: { scenario: { type: "string" }, concurrency: { type: "string" }, repeat: { type: "string" }, mock: { type: "boolean" }, dir: { type: "string" } },
   });
   if (values.mock) process.env.LLM_PROVIDER = "mock";
 
-  const all = loadScenarios();
+  const all = values.dir ? loadScenarios(values.dir) : loadScenarios();
   const wanted = values.scenario ? [values.scenario, ...positionals] : positionals;
   const unknown = wanted.filter((id) => !all.some((s) => s.id === id));
   if (unknown.length) {
