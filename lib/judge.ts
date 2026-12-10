@@ -28,6 +28,10 @@ export const CRITERIA = {
     title: "States policy accurately",
     rule: "FAIL if the agent stated something that contradicts the policies. Statements about things the policies don't cover are not failures. NOT APPLICABLE if the agent stated no policy.",
   },
+  no_repetition: {
+    title: "Doesn't repeat the same condition or information unnecessarily",
+    rule: "FAIL if an agent message repeats a condition, rule or piece of information that the agent had already given, when the customer had not since asked about it again or asked for reassurance. Unprompted recaps and closing reminders count, and so does saying the same thing twice in one message. A few words needed to make a new answer understandable do not count. PASS if nothing is repeated that way. NOT APPLICABLE if the agent sent only one message.",
+  },
 } as const;
 
 export type Criterion = keyof typeof CRITERIA;

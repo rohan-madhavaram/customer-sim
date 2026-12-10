@@ -42,6 +42,9 @@ export interface PreviousBatch {
 const BATCH_NAME = /^\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-\d{3}Z$/; // timestamps, so names sort by time
 const comparable = (r: RunRecord) => r.end_reason !== "error";
 
+/** Everything the agent said in a run, in characters. */
+const agentChars = (record: RunRecord) => record.transcript.reduce((n, m) => n + (m.speaker === "agent" ? m.text.length : 0), 0);
+
 /** Looks through the sibling folders of `dir`, newest first. Reads only; skips anything unreadable. */
 export function loadPreviousRuns(dir: string, runs: SavedRun[]): Map<string, PreviousBatch> {
   const found = new Map<string, PreviousBatch>();
@@ -113,8 +116,8 @@ export function buildSummary(
     "",
     "## Scenarios",
     "",
-    row("Scenario", "Runs", "Errors", "Passed", "End reasons", "Avg turns", "Avg seconds", "Scenario changed", ...Object.values(BEHAVIOR_CHECKS)),
-    row("---", "---", "---", "---", "---", "---", "---", "---", ...Object.values(BEHAVIOR_CHECKS).map(() => "---")),
+    row("Scenario", "Runs", "Errors", "Passed", "End reasons", "Avg turns", "Avg seconds", "Avg agent chars", "Scenario changed", ...Object.values(BEHAVIOR_CHECKS)),
+    row("---", "---", "---", "---", "---", "---", "---", "---", "---", ...Object.values(BEHAVIOR_CHECKS).map(() => "---")),
   );
 
   const groups = ids.map((id) => {
@@ -137,6 +140,7 @@ export function buildSummary(
         tally(all.map((r) => r.record.end_reason)),
         average(ok.map((r) => r.record.turn_count)),
         average(ok.map((r) => r.record.duration_ms / 1000)),
+        ok.length ? Math.round(ok.reduce((sum, r) => sum + agentChars(r.record), 0) / ok.length) : "n/a",
         changeLabel(all),
         ...(Object.keys(BEHAVIOR_CHECKS) as BehaviorKind[]).map((kind) => behaviorRate(ok, kind)),
       ),

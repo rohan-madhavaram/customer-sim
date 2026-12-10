@@ -67,6 +67,8 @@ describe("repeat and summary", () => {
     expect(text).toContain("run3.json): model \\| down");
     expect(text).toContain("not verified by code");
     expect(text).toContain("**Mock provider:** 3 of 3");
+    expect(text).toContain("| Avg seconds | Avg agent chars |");
+    expect(text).toMatch(/\| 2\.0 \| [\d.]+ \| 3 \|/); // agent characters: run 1 said "ok" twice, run 2 once
     expect(text).toContain("## Config fingerprint");
     expect(text).not.toContain("Scenario changed:**");
   });
