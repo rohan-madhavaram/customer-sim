@@ -5,7 +5,10 @@
 ## Returns, refunds and exchanges
 - **Exchange window:** exchanges use the same 30-day (45-day loyalty) window as returns, because the policy gives exchanges no window.
 - **$7 return shipping is deducted from the refund:** the policy says the customer pays it but not how it is collected, so deducting it is the simplest way.
-- **The $7 is charged on every item returned, not once per order or shipment:** the policy doesn't say what the fee is charged per, and `issue_refund` has no notion of a shipment. Two change-of-mind returns on one order deduct $14, even if the items go back in one box. Confirm whether this should be once per order.
+- **Return shipping is $7 once per return shipment, not per item (our decision, now written into `policies.md`).**
+- **A shipment is the returns of one order that are pending at the same time:** nothing in the simulator tracks boxes, so a return started while another on the order is still pending joins it. One started after all earlier ones were received is a new shipment with its own fee.
+- **The fee comes out of one paid refund in the shipment:** if the item carrying it is rejected, it moves to another. If every item is rejected, nothing is deducted.
+- **A confirmed defect does not make a mixed shipment free:** if the same shipment also holds a change-of-mind item, the $7 still applies.
 - **Return shipping is capped at the item price:** the fee never pushes the payout below $0.
 - **Defective or wrong items skip the $7 fee but not the window:** the policy waives only the fee for them, so they still need to be inside the window.
 - **Loyalty members never pay return shipping, whatever the reason:** the loyalty section says "free return shipping" without conditions.

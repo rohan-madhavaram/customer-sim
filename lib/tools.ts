@@ -24,7 +24,7 @@ export const TOOL_DEFS: ToolDef[] = [
   },
   {
     name: "issue_refund",
-    description: `Start a return of one unit of an item. This pays nothing: the refund stays pending until we receive the item and confirm it is unworn with tags, or, for a defective or wrong item, confirm that defect. Enforces the return window, final-sale and the $${REFUND_LIMIT} per-item limit. Return shipping ($${RETURN_SHIPPING_FEE}) is deducted unless the customer is a loyalty member or the item was defective/wrong.`,
+    description: `Start a return of one unit of an item. This pays nothing: the refund stays pending until we receive the item and confirm it is unworn with tags, or, for a defective or wrong item, confirm that defect. Enforces the return window, final-sale and the $${REFUND_LIMIT} per-item limit. Return shipping ($${RETURN_SHIPPING_FEE}) is deducted once per return shipment, not per item, unless the customer is a loyalty member or the item was defective/wrong. Returns started while others on the order are still pending go in the same shipment.`,
     input_schema: {
       type: "object",
       properties: {
@@ -91,6 +91,7 @@ export interface Inspection {
  * Records that a returned item arrived and pays or rejects its pending refund. A confirmed defect or
  * wrong item is paid in full. Otherwise it is treated as an ordinary return, whatever reason was given:
  * it must be unworn with tags, and return shipping is deducted unless the customer is a loyalty member.
+ * Return shipping comes out of one paid refund per shipment, whatever order the items arrive in.
  * This is the warehouse's step, deliberately not one of the agent's tools.
  */
 export function receiveReturn(store: OrderStore, orderId: string, sku: string, inspection: Inspection): boolean {
@@ -98,9 +99,20 @@ export function receiveReturn(store: OrderStore, orderId: string, sku: string, i
   const pending = order?.returns?.find((r) => r.sku === sku && r.status === "pending");
   if (!order || !pending) return false;
   const confirmed = !needsCondition(pending.reason) && inspection.defectConfirmed === true;
-  if (!confirmed && !order.loyalty_member) pending.fee = Math.min(RETURN_SHIPPING_FEE, pending.amount);
+  const mates = order.returns!.filter((r) => r !== pending && r.shipment === pending.shipment);
+  const alreadyDeducted = mates.some((r) => r.status === "paid" && r.fee > 0);
+  const owes = !confirmed && !order.loyalty_member && !alreadyDeducted;
   const pay = confirmed || inspection.unwornWithTags;
   pending.status = pay ? "paid" : "rejected";
+  if (pay) {
+    pending.fee = owes ? Math.min(RETURN_SHIPPING_FEE, pending.amount) : 0;
+    if (owes) for (const r of mates) if (r.status === "pending") r.fee = 0;
+  } else if (pending.fee > 0) {
+    // Nothing can be deducted from a rejected item, so the fee moves to another one still on its way.
+    const next = mates.find((r) => r.status === "pending" && needsCondition(r.reason));
+    if (next) next.fee = Math.min(RETURN_SHIPPING_FEE, next.amount);
+    pending.fee = 0;
+  }
   if (pay) {
     order.refunded_total = (order.refunded_total ?? 0) + pending.amount;
     order.refund_amounts = [...(order.refund_amounts ?? []), pending.amount];
@@ -170,8 +182,11 @@ export function createToolbox(store: OrderStore = createOrderStore()): Toolbox {
       if (item.price > REFUND_LIMIT) return fail(`An item over $${REFUND_LIMIT} must be escalated to a human, never refunded in parts. Other items can be returned as usual.`);
       if (returned(o, item.sku) >= item.quantity) return fail("A return was already started for that item.");
       const freeReturn = o.loyalty_member || !needsCondition(reason);
-      const fee = freeReturn ? 0 : Math.min(RETURN_SHIPPING_FEE, item.price);
-      o.returns = [...(o.returns ?? []), { sku: item.sku, amount: item.price, fee, reason, status: "pending" }];
+      const earlier = o.returns ?? [];
+      const shipment = earlier.find((r) => r.status === "pending")?.shipment ?? Math.max(0, ...earlier.map((r) => r.shipment)) + 1;
+      const covered = earlier.some((r) => r.shipment === shipment && r.status !== "rejected" && r.fee > 0);
+      const fee = freeReturn || covered ? 0 : Math.min(RETURN_SHIPPING_FEE, item.price);
+      o.returns = [...earlier, { sku: item.sku, amount: item.price, fee, reason, status: "pending", shipment }];
       return {
         ok: true,
         order_id: o.order_id,
@@ -180,9 +195,10 @@ export function createToolbox(store: OrderStore = createOrderStore()): Toolbox {
         status: "pending",
         pending_refund_amount: +(item.price - fee).toFixed(2),
         return_shipping_fee: fee,
+        ...(covered && !freeReturn && { return_shipping_note: `No further fee: the $${RETURN_SHIPPING_FEE} for this return shipment is already deducted from another item in it.` }),
         condition: needsCondition(reason)
           ? "Nothing is paid yet. The refund is paid only if we receive the item and confirm it is unworn, with tags."
-          : `Nothing is paid yet. The refund is paid in full if we receive the item and confirm it is defective or wrong. If we cannot confirm that, it is paid only if the item is unworn, with tags${o.loyalty_member ? "" : `, less $${RETURN_SHIPPING_FEE} return shipping`}.`,
+          : `Nothing is paid yet. The refund is paid in full if we receive the item and confirm it is defective or wrong. If we cannot confirm that, it is paid only if the item is unworn, with tags${o.loyalty_member || covered ? "" : `, less $${RETURN_SHIPPING_FEE} return shipping`}.`,
         timeline: "Then it goes to the original payment method within 5–7 business days of receipt.",
         return_label: "We email a prepaid return label to the address on the order.",
       };

@@ -15,7 +15,8 @@ export interface Tracking {
 export interface ItemReturn {
   sku: string;
   amount: number; // gross: the price of one unit
-  fee: number; // return shipping to be deducted
+  fee: number; // return shipping to be deducted; only one return in a shipment carries it
+  shipment: number; // returns of one order that are pending together go back in one shipment
   reason: string;
   status: "pending" | "paid" | "rejected";
 }

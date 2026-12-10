@@ -70,7 +70,7 @@ describe("issue_refund", () => {
   it("starts a pending return at the item's price less $7, and pays nothing", () => {
     const t = createToolbox();
     expect(start(t, "NP-10001", "JKT-RN-M")).toMatchObject({ ok: true, status: "pending", pending_refund_amount: 82, return_shipping_fee: 7 });
-    expect(order(t, "NP-10001").returns).toEqual([{ sku: "JKT-RN-M", amount: 89, fee: 7, reason: "changed_mind", status: "pending" }]);
+    expect(order(t, "NP-10001").returns).toEqual([{ sku: "JKT-RN-M", amount: 89, fee: 7, reason: "changed_mind", status: "pending", shipment: 1 }]);
     expect(order(t, "NP-10001").refunded_total).toBeUndefined();
   });
   it("ignores any amount passed in", () => {

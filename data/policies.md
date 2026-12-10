@@ -5,6 +5,7 @@ Defective or wrong items are exempt from the unworn, with tags requirement.
 The warehouse confirms the defect or wrong item when it arrives. If it can't, the $7 return shipping and the unworn, with tags requirement apply.
 Final-sale items cannot be returned or exchanged.
 Customer pays $7 return shipping unless the item was defective or wrong.
+The $7 is charged once per return shipment, not per item.
 When a return or exchange is started, we email a prepaid return label to the address on the order. Return shipping is deducted from the refund unless it's free under this policy.
 Refunds
 Refunds go to the original payment method within 5–7 business days of receipt.
