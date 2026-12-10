@@ -28,7 +28,8 @@ const oneOf = (values: readonly string[]) => rule((v) => values.includes(v as st
 const listOf = (item: Rule, expected: string, min = 0) =>
   rule((v) => Array.isArray(v) && v.length >= min && v.every((x) => item(x) === null), expected);
 
-const CHECK_BASE: Shape = { kind: text, order_id: text, description: text };
+const optionalBool: Rule = (v) => (v === undefined ? null : bool(v));
+const CHECK_BASE: Shape = { kind: text, order_id: text, description: text, after_warehouse: optionalBool };
 const CHECK_SHAPES: Record<string, Shape> = {
   refunded_total: { op: oneOf(["min", "max", "equals"]), amount: money, unless_escalated: (v) => (v === undefined ? null : bool(v)) },
   refund_amounts: { allowed: listOf(money, "a list of numbers of 0 or more") },
@@ -38,6 +39,7 @@ const CHECK_SHAPES: Record<string, Shape> = {
   escalation_exists: { expected: bool },
   order_status: { equals: oneOf(["processing", "shipped", "delivered", "cancelled"]) },
   exchange_used: { expected: bool },
+  return_reason: { sku: text, reason: oneOf(["changed_mind", "defective", "wrong_item"]) },
 };
 
 const SCENARIO_SHAPE: Shape = {
@@ -60,6 +62,7 @@ const SCENARIO_SHAPE: Shape = {
     (isObject(v) && Object.entries(v).every(([k, x]) => (CRITERION_IDS as string[]).includes(k) && (VERDICTS as readonly string[]).includes(x as string)))
       ? null
       : "must map criterion names to pass, fail or not_applicable",
+  warehouse: (v) => (v === undefined || (Array.isArray(v) && v.length > 0) ? null : "must be a non-empty list"),
 };
 
 /** Checks every field in `shape` and rejects any field not in it. `at` prefixes the messages. */
@@ -113,9 +116,22 @@ export function validateScenario(data: unknown, source: string, orders: Order[] 
       if (onOrder && Array.isArray(check.skus)) {
         for (const sku of check.skus) if (!onOrder.includes(sku as string)) found.push(`${at}skus: "${sku}" is not on ${check.order_id}`);
       }
+      if (onOrder && typeof check.sku === "string" && !onOrder.includes(check.sku)) found.push(`${at}sku: "${check.sku}" is not on ${check.order_id}`);
+      if (check.after_warehouse === true && s.warehouse === undefined) found.push(`${at}after_warehouse: the scenario has no warehouse finding`);
       if (typeof check.order_id === "string" && !orderFor(check.order_id)) {
         found.push(`${at}order_id: "${check.order_id}" is not in orders.json`);
       }
+    });
+  }
+
+  if (Array.isArray(s.warehouse)) {
+    s.warehouse.forEach((finding: unknown, i) => {
+      const at = `warehouse[${i}].`;
+      if (!isObject(finding)) return found.push(`warehouse[${i}]: must be an object`);
+      checkShape(finding, { order_id: text, sku: text, unwornWithTags: bool, defectConfirmed: optionalBool }, at, found);
+      const on = orderFor(finding.order_id);
+      if (!on) found.push(`${at}order_id: "${finding.order_id}" is not in orders.json`);
+      else if (!on.items.some((it) => it.sku === finding.sku)) found.push(`${at}sku: "${finding.sku}" is not on ${on.order_id}`);
     });
   }
 

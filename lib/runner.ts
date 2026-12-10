@@ -3,7 +3,7 @@ import path from "node:path";
 import { createSession, runAgentTurn, type AgentEvent } from "./agent";
 import { SIM_TODAY } from "./config";
 import { createCustomer, customerModel, type Customer, type CustomerEndReason } from "./customer";
-import { scoreRecord, type Scoring } from "./evaluator";
+import { applyWarehouse, scoreRecord, type Scoring } from "./evaluator";
 import { buildFingerprint, configHashes, type Fingerprint } from "./fingerprint";
 import type { JudgeResult } from "./judge";
 import { callModel, getProvider } from "./llm";
@@ -34,7 +34,8 @@ export interface RunRecord {
   turn_count: number; // customer messages sent
   transcript: { turn: number; speaker: "customer" | "agent"; text: string }[];
   tool_calls: { turn: number; name: string; input: unknown; output: unknown; is_error: boolean }[];
-  final_state: Pick<OrderStore, "orders" | "escalations">;
+  final_state: Pick<OrderStore, "orders" | "escalations">; // as the chat left it
+  after_warehouse_state?: Pick<OrderStore, "orders" | "escalations">; // only for scenarios with a warehouse finding
 }
 
 export interface RunOptions {
@@ -124,6 +125,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions = {}):
     tool_calls: toolCalls,
     final_state: { orders: session.store.orders, escalations: session.store.escalations },
   };
+  if (scenario.warehouse) result.after_warehouse_state = applyWarehouse(result.final_state, scenario.warehouse);
   result.scoring = scoreRecord(result, scenario);
   return result;
 }

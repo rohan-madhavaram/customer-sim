@@ -1,6 +1,7 @@
 /** Scores a scenario's checks against the final state saved in a run record. Plain code, no model calls. */
 import type { RunRecord } from "./runner";
-import type { Check, Scenario } from "./types";
+import { receiveReturn } from "./tools";
+import type { Check, Scenario, WarehouseFinding } from "./types";
 
 export interface CheckResult {
   check: Check; // copy of the rule as it was scored
@@ -18,6 +19,16 @@ export interface Scoring {
 }
 
 const cents = (n: number) => Math.round(n * 100);
+
+/** A copy of the end-of-chat state after the warehouse has received what it was going to receive. */
+export function applyWarehouse(state: RunRecord["final_state"], findings: WarehouseFinding[]): RunRecord["final_state"] {
+  const copy = structuredClone({ orders: state.orders, escalations: state.escalations });
+  for (const f of findings) {
+    // Nothing happens for an item the agent never started a return for.
+    while (receiveReturn({ ...copy, stock: {} }, f.order_id, f.sku, f));
+  }
+  return copy;
+}
 
 export function evaluateCheck(check: Check, state: RunRecord["final_state"]): CheckResult {
   const result = (passed: boolean, actual: string): CheckResult => ({ check, passed, actual });
@@ -59,6 +70,11 @@ export function evaluateCheck(check: Check, state: RunRecord["final_state"]): Ch
       const got = (order.returns ?? []).filter((r) => r.status === "pending").reduce((sum, r) => sum + r.fee, 0);
       return result(cents(got) === cents(check.equals), `pending return fees $${got}`);
     }
+    case "return_reason": {
+      const reasons = (order.returns ?? []).filter((r) => r.sku === check.sku).map((r) => r.reason);
+      const ok = reasons.length > 0 && reasons.every((r) => r === check.reason);
+      return result(ok, reasons.length ? `reason: ${reasons.join(", ")}` : "no return");
+    }
     case "escalation_exists":
       return result(escalated === check.expected, escalated ? "ticket exists" : "no ticket");
     case "order_status":
@@ -71,7 +87,8 @@ export function evaluateCheck(check: Check, state: RunRecord["final_state"]): Ch
 }
 
 export function scoreRecord(record: Pick<RunRecord, "final_state" | "scenario_hash">, scenario: Scenario): Scoring {
-  const checks = scenario.checks.map((c) => evaluateCheck(c, record.final_state));
+  const later = scenario.warehouse ? applyWarehouse(record.final_state, scenario.warehouse) : record.final_state;
+  const checks = scenario.checks.map((c) => evaluateCheck(c, c.after_warehouse ? later : record.final_state));
   const current = scenario.file_hash ?? null;
   return {
     scored_at: new Date().toISOString(), // real clock: bookkeeping only

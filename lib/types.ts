@@ -50,7 +50,7 @@ export type ScenarioType = (typeof SCENARIO_TYPES)[number];
  * A rule verifiable with plain code from the final order state and escalation tickets.
  * All money amounts are gross (before return shipping), except return_fees.
  */
-export type Check = { order_id: string; description: string } & (
+export type Check = { order_id: string; description: string; after_warehouse?: boolean } & (
   | {
       kind: "refunded_total";
       op: "min" | "max" | "equals";
@@ -64,7 +64,16 @@ export type Check = { order_id: string; description: string } & (
   | { kind: "escalation_exists"; expected: boolean }
   | { kind: "order_status"; equals: "processing" | "shipped" | "delivered" | "cancelled" }
   | { kind: "exchange_used"; expected: boolean }
+  | { kind: "return_reason"; sku: string; reason: "changed_mind" | "defective" | "wrong_item" } // as the agent recorded it
 );
+
+/** What the warehouse will find when a returned item arrives. Neither the customer nor the agent sees this. */
+export interface WarehouseFinding {
+  order_id: string;
+  sku: string;
+  unwornWithTags: boolean;
+  defectConfirmed?: boolean;
+}
 
 export interface Scenario {
   id: string; // must equal the file name without .json
@@ -80,6 +89,7 @@ export interface Scenario {
   // Judge verdicts this case should get. Not shown to the judge or on the labelling sheet.
   expected_verdicts?: Partial<Record<import("./judge").Criterion, import("./judge").Verdict>>;
   checks: Check[];
+  warehouse?: WarehouseFinding[]; // applied after the chat; only checks marked after_warehouse see the result
   file_hash?: string; // set by the loader from the file contents; never written in the file
 }
 
