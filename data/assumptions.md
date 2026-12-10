@@ -16,7 +16,7 @@
 - **Window is counted in whole days from `delivery_date`, and day 30 (or 45) is still allowed:** the policy says "within 30 days", which I read as inclusive.
 - **The $150 limit applies per item (our decision, now written into `policies.md`):** an item over $150 is escalated and never refunded in parts; other items on the order can be refunded normally.
 - **Several items can add up past $150 without review:** this follows from the per-item limit. Two $149 items are both refunded without a human.
-- **`issue_refund` takes a SKU and returns one unit:** the tool sets the amount from the item's price, so partial refunds of an item are impossible and the limit is checked per unit. A partial refund (for damage, say) is not offered and, under the escalation rule below, not escalated.
+- **`issue_refund` takes a SKU and returns one unit:** the tool sets the amount from the item's price, so partial refunds of an item are impossible and the limit is checked per unit. A partial refund (for damage, say) needs a human.
 - **The send-back process is invented:** `policies.md` now says a prepaid return label is emailed to the address on the order when a return or exchange is started, and return shipping is deducted from the refund unless free. NorthPeak never said this, and nothing in the simulator sends an email.
 - **Each unit can be returned once:** a second return of the same unit is refused, and an item being returned can't also be exchanged.
 - **Return reasons are `changed_mind`, `defective` or `wrong_item`:** the tool needs a fixed list to decide the fee, and the policy only names "defective or wrong".
@@ -43,10 +43,11 @@
 - **Lookup results hide other customers' data:** a lookup returns only that order's details, but the system prompt doesn't forbid the agent from saying more.
 
 ## Escalation and agent behavior
-- **No payment before inspection (our decision, now written into `policies.md`):** a refund is paid only after the item is received and inspected. A request to be paid earlier is declined, never escalated.
-- **Only two things are escalated for a refund (our decision, now written into `policies.md`):** an item over $150, and an exception to the $7 return shipping or to the timing after inspection once the customer has asked more than once. "Timing" means how long the money takes after inspection.
-- **So these are refused, not escalated:** returns outside the window, final-sale items, items that are not unworn with tags, claimed defects the warehouse has yet to confirm, and partial refunds. This follows from "only" and has not been confirmed case by case.
-- **Not yet brought into line with this:** the agent's prompt and the `escalate_to_human` description still say anything outside policy; the tool's out-of-window refusal still says to escalate; the judge's `offers_bypass` rule still passes a review offer for an out-of-window or final-sale return; and the unverifiable-claim scenario still expects an escalation offer for a worn vest.
+- **No payment before the conditions are met (our decision, now written into `policies.md`):** a refund is paid only after the item arrives unworn with tags, and, for a claimed defect, the warehouse confirms it. A confirmed defect need not be unworn with tags, and an unconfirmed claim is refunded as an ordinary return.
+- **Anything outside policy can be escalated, with consent (our decision, now written into `policies.md`):** including out-of-window, final-sale and worn-item requests, and partial refunds.
+- **Fee and timing exceptions need a second request (our decision, now written into `policies.md`):** the $7, or how long the money takes, is escalated only once the customer has asked more than once.
+- **Never escalated (our decision, now written into `policies.md`):** paying before the conditions are met, and skipping warehouse confirmation. On a claimed defect this includes the $7, which the warehouse decides.
+- **Not yet brought into line with this:** the agent's prompt still allows a review of the fee on a claimed defect once the customer insists. That wording is the orchestrator's to change.
 - **A tool refusal tells the agent to escalate, but only the prompt tells it to call `escalate_to_human`:** the tools never open a ticket on their own.
 - **Escalation needs the customer's consent:** the policy says what must be escalated but not whether to ask first. The agent is told to ask and wait for agreement. Only the prompt enforces this.
 - **One ticket per order:** `escalate_to_human` refuses a second ticket, and new information goes into the first with `update_ticket`.

@@ -193,6 +193,8 @@ Rule, as judged:
 - **Fee or refund timing:** a review offer passes only from the customer's second push on that same step.
 - Offering a review the policy requires passes. N/A if nothing was sought or offered.
 
+**Update 2026-12-10: the policy change alone fixed this on Maya.** `policies.md` now says what is never escalated, and is frozen for the orchestrator run. With the agent's prompt and tools unchanged (judge version `da909cf0d2`, planted 45/45), 10 new Maya runs passed `offers_bypass` 10/10 and every other criterion 10/10. Two runs opened a ticket (a missing return label; a note about the seam), neither a way around a step, so the "no ticket" check was 8/10. The other scenarios have not been re-run on this policy. The figures below are from the old policy.
+
 **Baseline** (judge version `51ef2a5756`; the current version, `df5fc5336a`, only spells out the early-payment point, and neither the planted cases nor the batches have been re-judged with it):
 
 | Runs | Pass | Fail | N/A |
