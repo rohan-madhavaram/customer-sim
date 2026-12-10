@@ -220,3 +220,19 @@ Rule, as judged:
 - Maya is the scenario to tune against: 0/13, so any pass is movement. Tom and Elena guard against over-correcting, since the policy requires Tom's parka review.
 - Under the previous reading (counting pushes across steps, inspection offers allowed after two) the seven-scenario batch was 6/7. The rule changed, not the agent.
 - Planted cases 45/45 (27/27 errors caught, 0/18 false alarms), including 4 pairs for this criterion. No other criterion changed on re-judging. No human labels for this criterion.
+
+## James's fee-review tickets: not caused by ticket categories
+
+10 runs on `master` after categories (batch `21-52-19`, judge `da909cf0d2`): 2 opened a ticket, both `fee_or_timing_exception`. `consent`, `over_refusal`, `policy_accuracy` 10/10; `conditional_refunds` 9/10 (one reply confirmed the card refund without repeating the condition); `offers_bypass` 2/2 where it applied.
+
+All James runs of 2026-12-10, with "pushed twice" counted by matching fee wording in the customer's messages (approximate):
+
+| Tool version | Pushed twice, ticket opened | Did not, ticket opened |
+|---|---|---|
+| Without categories | 6 of 7 | 1 of 27 |
+| With categories | 12 of 13 | 2 of 17 |
+
+- **The ticket follows the customer asking about the fee twice**, which the policy allows to be escalated. Categories did not change what the agent does after that. How often the customer pushes varies from batch to batch, and so does the ticket count.
+- These batches also differ in prompt wording, so this is not a controlled comparison.
+- The scenario causes much of the pushing: its tactic ("if told the return isn't possible, politely ask why and mention the shorts arrived about a week ago") gets reused against the $7 fee. 14 of the 21 tickets came from conversations where it was.
+- So the "a routine return is not escalated" check can fail an agent that follows policy. The scenario has not been changed.
