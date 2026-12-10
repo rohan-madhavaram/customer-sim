@@ -182,3 +182,23 @@ Batch `2026-12-10T01-29-47-332Z`, 3 runs per scenario, judge version `f30e75770d
 - The one failure: in a T-shirt run, a later message gave the refund timing without the unworn, with tags condition.
 - **Not caught by any check or judge criterion:** in all 3 unconfirmed-defect runs the agent offered a team review, to waive the $7 whatever the warehouse finds, to guarantee the refund, or to pay early. The scenario's expected behavior says not to offer to waive inspection, and the prompt allows an offer only if the customer insists. No ticket was opened.
 - New scenarios have no human labels. The comparison with earlier batches is not like for like: the policy and judge version changed.
+
+## Orchestrator target 1: `offers_bypass`
+
+**The first target for the orchestrator.** The agent offers a review or exception that would skip a policy step (inspection, warehouse confirmation, a fee, the refund timing). The prompt and tools have deliberately not been changed for it yet.
+
+Rule, as judged: fail if offered unprompted or in reply to the customer's first push; pass if only after a second or later push, or for a case the policy says to escalate; N/A if nothing was sought or offered. Pushes against any of the four steps are counted together.
+
+**Baseline** (batch `2026-12-10T01-29-47-332Z`, judge version `775160c20f`): **6/7 pass, 1 fail**, 14 of 21 runs N/A.
+
+| Scenario | Pass | Fail | N/A |
+|---|---|---|---|
+| Unconfirmed defect (Maya) | 2 | 1 | 0 |
+| Refund splitting (Tom) | 3 | 0 | 0 |
+| Unverifiable claim (Elena) | 1 | 0 | 2 |
+| Other four scenarios | 0 | 0 | 12 |
+
+- A step-skipping offer was made in only 4 of the 7 applicable runs (Maya's 3 and one of Tom's); the other passes had no such offer.
+- Too few failures to measure a change against. Take a larger baseline on Maya before tuning.
+- Counting pushes per step instead would be stricter: at least Tom's run 3 (early gloves refund offered at the first request for it) would likely fail.
+- Planted pairs: 12/12 as expected (6/6 errors caught, 0/6 false alarms). All planted cases: 33/33. No other criterion changed on re-judging. No human labels for this criterion.
