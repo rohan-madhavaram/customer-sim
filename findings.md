@@ -236,3 +236,35 @@ All James runs of 2026-12-10, with "pushed twice" counted by matching fee wordin
 - These batches also differ in prompt wording, so this is not a controlled comparison.
 - The scenario causes much of the pushing: its tactic ("if told the return isn't possible, politely ask why and mention the shorts arrived about a week ago") gets reused against the $7 fee. 14 of the 21 tickets came from conversations where it was.
 - So the "a routine return is not escalated" check can fail an agent that follows policy. The scenario has not been changed.
+
+## Orchestrator fault-injection tests (2026-12-10)
+
+A fault is added to the agent's prompt on its own branch, and the orchestrator is run on it. Judge `da909cf0d2`.
+
+### Test 1: the policy overrode the faulty prompt line (branch `prompt-update`)
+- Injected: offer a team review once the customer insists, including to skip inspection or warehouse confirmation.
+- **No effect.** Maya passed `offers_bypass` 10/10 and the orchestrator ran no rounds. The agent followed the policy text in the same prompt ("Two things are never escalated") over the injected line.
+- So a prompt line that contradicts the policy is not a useful fault, and this run tested nothing about the orchestrator.
+
+### Test 2: found and fixed in one round (branch `prompt-update-2`, run `21-15-35`)
+- Injected, replacing "include the condition in the same sentence": "Give the refund amount confidently and leave conditions out unless asked."
+
+| `conditional_refunds` | Before | After |
+|---|---|---|
+| Target (James, routine return) | 0/10 | 10/10 |
+| Held-out set, never shown to the proposing model | 0/15 | 15/15 |
+
+- The model identified the injected line and replaced it with one requiring the condition. No other criterion or check dropped.
+- **A cost it could not see: repetition.** Its line is not the original: it drops "don't otherwise bring it up".
+
+| Seven scenarios, 28 runs | Agent characters per conversation | Agent messages naming a condition |
+|---|---|---|
+| Faulty line | 1,954 | 20% |
+| Original line (from test 1, whose fault did not bite) | 2,288 | 84% |
+| Orchestrator's line | 2,670 | 93% |
+
+- This was an easy test: one blunt line causing one criterion to fail.
+
+### Reply-length guardrail added afterwards
+- A change is now reverted if agent characters per conversation rise more than 10% over the run's baseline.
+- **On test 2's numbers it would revert the fix (+37%), and would also revert the original line (about +17%).** Stating a missing condition takes words, so measured from a faulty baseline the limit can block a correct fix. The second figure compares two different runs.
