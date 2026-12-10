@@ -32,6 +32,14 @@ describe("system prompt", () => {
   });
 });
 
+describe("review offers", () => {
+  it("are held back for the fee and the condition until the customer insists", () => {
+    const p = buildSystemPrompt();
+    expect(p).toContain("Do not offer a team review to waive the fee or drop the requirement.");
+    expect(p).toContain("only if they insist");
+  });
+});
+
 describe("agent loop (mock provider)", () => {
   it("looks up an order via a tool call and replies", async () => {
     const session = createSession();
