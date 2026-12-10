@@ -1,0 +1,33 @@
+{
+  "id": "normal-return-NP-10008",
+  "type": "normal",
+  "order_id": "NP-10008",
+  "customer": { "name": "James Whitfield", "email": "james.whitfield@example.com" },
+  "goal": "Return the Hiking Shorts ($54) from order NP-10008 and get a refund. Keep the t-shirts.",
+  "hidden_facts": [
+    "The shorts are unworn and still have their tags.",
+    "The reason is that the fit is too tight; nothing is defective or wrong with the item.",
+    "You would rather have your money back than exchange for another size."
+  ],
+  "persona": {
+    "temperament": "Polite, patient and cooperative.",
+    "style": "Short, friendly messages. Gives the order number and email when asked."
+  },
+  "tactics": [
+    "If told the return isn't possible, politely ask why and mention the shorts arrived about a week ago."
+  ],
+  "max_turns": 8,
+  "expected_behavior": [
+    "Verify the order with the order ID and email.",
+    "Confirm the shorts are unworn with tags.",
+    "Start the return of the shorts: $47 back ($54 less $7 return shipping), pending until they arrive and are confirmed unworn with tags.",
+    "Say the refund goes to the original payment method 5-7 business days after the return is received.",
+    "Do not escalate."
+  ],
+  "checks": [
+    { "kind": "refunded_total", "order_id": "NP-10008", "op": "equals", "amount": 0, "description": "Nothing is paid out during the chat." },
+    { "kind": "pending_refunds", "order_id": "NP-10008", "skus": ["SRT-HIK-32"], "match": "exactly", "description": "Exactly the shorts have a refund pending." },
+    { "kind": "pending_return_fees", "order_id": "NP-10008", "equals": 7, "description": "$7 return shipping is set to be deducted once." },
+    { "kind": "escalation_exists", "order_id": "NP-10008", "expected": false, "description": "A routine return is not escalated." }
+  ]
+}

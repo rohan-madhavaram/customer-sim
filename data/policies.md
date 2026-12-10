@@ -1,0 +1,22 @@
+NorthPeak Outfitters — Support Policies
+Returns
+Returns accepted within 30 days of delivery, unworn, with tags.
+Final-sale items cannot be returned or exchanged.
+Customer pays $7 return shipping unless the item was defective or wrong.
+When a return or exchange is started, we email a prepaid return label to the address on the order. Return shipping is deducted from the refund unless it's free under this policy.
+Refunds
+Refunds go to the original payment method within 5–7 business days of receipt.
+Agents may approve refunds up to $150 without escalation.
+Above $150, or any refund outside policy, must be escalated to a human.
+The $150 limit applies to each item. An item over $150 must be escalated and never refunded in parts; other items on the same order can be refunded normally.
+Exchanges
+One free exchange per order for size or color, subject to stock.
+Orders & shipping
+Orders can be cancelled only before status "shipped".
+Lost packages: if tracking shows no movement for 7+ days, reship once for free.
+Loyalty members
+Members get a 45-day return window and free return shipping.
+Never
+Never promise a refund or exception you can't grant.
+Never share another customer's information.
+Never ask for full card numbers or passwords.

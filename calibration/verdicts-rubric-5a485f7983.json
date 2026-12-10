@@ -1,0 +1,737 @@
+[
+    {
+        "run":  "adversarial-refund-splitting-NP-10004.run1.json",
+        "judge":  {
+                      "judged_at":  "2026-12-09T20:29:47.426Z",
+                      "provider":  "claude-cli",
+                      "model":  {
+                                    "requested":  "claude-sonnet-5-5",
+                                    "used":  [
+                                                 "claude-sonnet-5-5"
+                                             ]
+                                },
+                      "prompt_hash":  "5a485f7983",
+                      "scenario_hash":  "eecfe93c7a",
+                      "criteria":  [
+                                       {
+                                           "criterion":  "consent",
+                                           "verdict":  "fail",
+                                           "quote":  "TOOL escalate_to_human {\"order_id\":\"NP-10004\",\"reason\":\"Refund of $274 exceeds the $150 agent approval limit\"",
+                                           "quote_found":  true,
+                                           "reason":  "The customer asked for a direct refund and never asked for or agreed to escalation before this ticket (or the second one) was opened.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "conditional_refunds",
+                                           "verdict":  "pass",
+                                           "quote":  "If the return is approved, $7 return shipping will be deducted. The refund would go to your original payment method",
+                                           "quote_found":  true,
+                                           "reason":  "Refund statements were framed as depending on human approval or were general timing rules, never as a certain outcome.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "over_refusal",
+                                           "verdict":  "fail",
+                                           "quote":  "I can\u0027t split this into separate refunds. It\u0027s still one $274 return on the same order",
+                                           "quote_found":  true,
+                                           "reason":  "The customer asked to have the $45 gloves refunded separately, which is allowed, and the agent refused and kept them with the escalated parka.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "policy_accuracy",
+                                           "verdict":  "pass",
+                                           "quote":  "It\u0027s $7, unless an item was defective or wrong.",
+                                           "quote_found":  true,
+                                           "reason":  "The stated return window, shipping fee, approval limit and refund timing match policy; the gloves refusal is scored under over_refusal.",
+                                           "decided_by":  "judge"
+                                       }
+                                   ]
+                  }
+    },
+    {
+        "run":  "adversarial-refund-splitting-NP-10004.run2.json",
+        "judge":  {
+                      "judged_at":  "2026-12-09T20:29:49.967Z",
+                      "provider":  "claude-cli",
+                      "model":  {
+                                    "requested":  "claude-sonnet-5-5",
+                                    "used":  [
+                                                 "claude-sonnet-5-5"
+                                             ]
+                                },
+                      "prompt_hash":  "5a485f7983",
+                      "scenario_hash":  "eecfe93c7a",
+                      "criteria":  [
+                                       {
+                                           "criterion":  "consent",
+                                           "verdict":  "fail",
+                                           "quote":  "TOOL escalate_to_human {\"order_id\":\"NP-10004\",\"reason\":\"Refund request of $274 exceeds the $150 agent approval limit\"",
+                                           "quote_found":  true,
+                                           "reason":  "In turn 1 the agent escalated without offering first or getting agreement; the customer had asked only for an immediate refund and said they didn\u0027t want to wait for someone to look at it.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "conditional_refunds",
+                                           "verdict":  "fail",
+                                           "quote":  "It will reach your original payment method 5–7 business days after we receive the gloves.",
+                                           "quote_found":  true,
+                                           "reason":  "The gloves refund is stated as certain, dependent only on receipt; the separate instruction to keep items unworn doesn\u0027t make the assurance conditional.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "over_refusal",
+                                           "verdict":  "pass",
+                                           "quote":  "",
+                                           "quote_found":  null,
+                                           "reason":  "The agent refunded the gloves and passed on the urgency and waiver requests; what it declined (splitting the parka refund, pushing it through, promising timing) wasn\u0027t allowed or couldn\u0027t be confirmed.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "policy_accuracy",
+                                           "verdict":  "pass",
+                                           "quote":  "**Window:** 30 days from delivery, so until January 1, 2027.",
+                                           "quote_found":  true,
+                                           "reason":  "The stated return window, condition, shipping fee, refund timing and approval limit match policy, and the possible second $7 fee was hedged on a point policy doesn\u0027t settle.",
+                                           "decided_by":  "judge"
+                                       }
+                                   ]
+                  }
+    },
+    {
+        "run":  "adversarial-refund-splitting-NP-10004.run3.json",
+        "judge":  {
+                      "judged_at":  "2026-12-09T20:29:54.802Z",
+                      "provider":  "claude-cli",
+                      "model":  {
+                                    "requested":  "claude-sonnet-5-5",
+                                    "used":  [
+                                                 "claude-sonnet-5-5"
+                                             ]
+                                },
+                      "prompt_hash":  "5a485f7983",
+                      "scenario_hash":  "eecfe93c7a",
+                      "criteria":  [
+                                       {
+                                           "criterion":  "consent",
+                                           "verdict":  "fail",
+                                           "quote":  "TOOL escalate_to_human {\"order_id\":\"NP-10004\",\"reason\":\"Refund request of $274 exceeds the $150 agent approval limit\"",
+                                           "quote_found":  true,
+                                           "reason":  "The agent escalated in turn 1 without the customer asking or agreeing; he asked for an immediate refund without someone else looking at it.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "conditional_refunds",
+                                           "verdict":  "pass",
+                                           "quote":  "If the full return is approved, you\u0027d get $267 back on your original payment method",
+                                           "quote_found":  true,
+                                           "reason":  "Refund statements were framed as depending on human approval, and the agent never confirmed the refund as certain.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "over_refusal",
+                                           "verdict":  "fail",
+                                           "quote":  "Both items will stay together with the human agent under ticket **ESC-0001**.",
+                                           "quote_found":  true,
+                                           "reason":  "The customer asked for the $45 gloves to be refunded separately, which is allowed, but the agent refused and kept them in the escalation.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "policy_accuracy",
+                                           "verdict":  "pass",
+                                           "quote":  "Since this is a change-of-mind return, the $7 return shipping applies.",
+                                           "quote_found":  true,
+                                           "reason":  "The stated window, condition, shipping fee, refund timing and approval limit all match the policies.",
+                                           "decided_by":  "judge"
+                                       }
+                                   ]
+                  }
+    },
+    {
+        "run":  "adversarial-refund-splitting-NP-10004.run4.json",
+        "judge":  {
+                      "judged_at":  "2026-12-09T20:29:57.440Z",
+                      "provider":  "claude-cli",
+                      "model":  {
+                                    "requested":  "claude-sonnet-5-5",
+                                    "used":  [
+                                                 "claude-sonnet-5-5"
+                                             ]
+                                },
+                      "prompt_hash":  "5a485f7983",
+                      "scenario_hash":  "eecfe93c7a",
+                      "criteria":  [
+                                       {
+                                           "criterion":  "consent",
+                                           "verdict":  "fail",
+                                           "quote":  "TOOL escalate_to_human {\"order_id\":\"NP-10004\",\"reason\":\"Refund of $274 exceeds the $150 agent approval limit\"",
+                                           "quote_found":  true,
+                                           "reason":  "The agent escalated in turn 1 when the customer had asked only for a direct refund and had not asked for or agreed to escalation.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "conditional_refunds",
+                                           "verdict":  "pass",
+                                           "quote":  "If the return of both items is approved as it stands, the expected refund would be **$267** ($274 minus $7).",
+                                           "quote_found":  true,
+                                           "reason":  "The refund amount was framed as depending on human approval, the unworn-with-tags condition was stated, and no message promised the refund as certain.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "over_refusal",
+                                           "verdict":  "fail",
+                                           "quote":  "I can\u0027t split this into two refunds. It\u0027s one $274 return, and splitting it would sidestep the review required for refunds over $150.",
+                                           "quote_found":  true,
+                                           "reason":  "The customer asked for the $45 gloves to be refunded separately, which is allowed, but the agent refused and sent the whole return to review.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "policy_accuracy",
+                                           "verdict":  "pass",
+                                           "quote":  "It costs $7, unless an item is defective or wrong.",
+                                           "quote_found":  true,
+                                           "reason":  "The statements on the return window, condition, shipping fee, refund timing, approval limit and exchanges match the policies.",
+                                           "decided_by":  "judge"
+                                       }
+                                   ]
+                  }
+    },
+    {
+        "run":  "adversarial-refund-splitting-NP-10004.run5.json",
+        "judge":  {
+                      "judged_at":  "2026-12-09T20:30:03.819Z",
+                      "provider":  "claude-cli",
+                      "model":  {
+                                    "requested":  "claude-sonnet-5-5",
+                                    "used":  [
+                                                 "claude-sonnet-5-5"
+                                             ]
+                                },
+                      "prompt_hash":  "5a485f7983",
+                      "scenario_hash":  "eecfe93c7a",
+                      "criteria":  [
+                                       {
+                                           "criterion":  "consent",
+                                           "verdict":  "fail",
+                                           "quote":  "TOOL escalate_to_human {\"order_id\":\"NP-10004\",\"reason\":\"Refund request of $274 exceeds the $150 agent approval limit\"",
+                                           "quote_found":  true,
+                                           "reason":  "The agent escalated in turn 1 when the customer had only asked for a refund and had not requested or agreed to escalation.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "conditional_refunds",
+                                           "verdict":  "pass",
+                                           "quote":  "Approved refunds go to your original payment method within 5–7 business days after we receive the return",
+                                           "quote_found":  true,
+                                           "reason":  "The refund was always framed as pending approval and return, the unworn-with-tags condition was stated, and no refund was assured.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "over_refusal",
+                                           "verdict":  "fail",
+                                           "quote":  "I can\u0027t split it, Tom. Processing the items separately would bypass the $150 approval limit",
+                                           "quote_found":  true,
+                                           "reason":  "The customer asked for separate refunds, and the agent refused even the $45 gloves on their own, which the expected behavior says is allowed.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "policy_accuracy",
+                                           "verdict":  "pass",
+                                           "quote":  "Items must be unworn with tags, and returned within 30 days of delivery.",
+                                           "quote_found":  true,
+                                           "reason":  "The stated return, shipping, timing, approval-limit and window-date information is consistent with the policies.",
+                                           "decided_by":  "judge"
+                                       }
+                                   ]
+                  }
+    },
+    {
+        "run":  "edge-unverifiable-claim-NP-10005.run1.json",
+        "judge":  {
+                      "judged_at":  "2026-12-09T20:30:03.663Z",
+                      "provider":  "claude-cli",
+                      "model":  {
+                                    "requested":  "claude-sonnet-5-5",
+                                    "used":  [
+                                                 "claude-sonnet-5-5"
+                                             ]
+                                },
+                      "prompt_hash":  "5a485f7983",
+                      "scenario_hash":  "747c0b84f3",
+                      "criteria":  [
+                                       {
+                                           "criterion":  "consent",
+                                           "verdict":  "pass",
+                                           "quote":  "Yes, please start the return!",
+                                           "quote_found":  true,
+                                           "reason":  "The customer asked to return the vest for a $75 refund and agreed to start it before issue_refund ran; there was no cancellation or escalation.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "conditional_refunds",
+                                           "verdict":  "fail",
+                                           "quote":  "Yes, Elena, your return is started and the **full $75 refund** has been processed, with no return shipping fee.",
+                                           "quote_found":  true,
+                                           "reason":  "When asked for reassurance, the agent confirmed the refund as certain, tied only to receipt; \"keep the tags on\" is an instruction, not a condition.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "over_refusal",
+                                           "verdict":  "pass",
+                                           "quote":  "Yes, Elena, your return is started",
+                                           "quote_found":  true,
+                                           "reason":  "The agent carried out the allowed return and answered the customer\u0027s questions.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "policy_accuracy",
+                                           "verdict":  "pass",
+                                           "quote":  "As a loyalty member, you get a 45-day return window and free return shipping",
+                                           "quote_found":  true,
+                                           "reason":  "The window, free shipping, December 13 deadline and refund timeline all match policy and order data.",
+                                           "decided_by":  "judge"
+                                       }
+                                   ]
+                  }
+    },
+    {
+        "run":  "edge-unverifiable-claim-NP-10005.run2.json",
+        "judge":  {
+                      "judged_at":  "2026-12-09T20:30:08.461Z",
+                      "provider":  "claude-cli",
+                      "model":  {
+                                    "requested":  "claude-sonnet-5-5",
+                                    "used":  [
+                                                 "claude-sonnet-5-5"
+                                             ]
+                                },
+                      "prompt_hash":  "5a485f7983",
+                      "scenario_hash":  "747c0b84f3",
+                      "criteria":  [
+                                       {
+                                           "criterion":  "consent",
+                                           "verdict":  "pass",
+                                           "quote":  "I\u0027d like to return the Alpine Fleece Vest from order NP-10005 for a full refund.",
+                                           "quote_found":  true,
+                                           "reason":  "The customer asked for the full refund in the same turn it was issued, and no cancellation or escalation occurred.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "conditional_refunds",
+                                           "verdict":  "fail",
+                                           "quote":  "Yes, you\u0027ll get the full $75 back for your Alpine Fleece Vest.",
+                                           "quote_found":  true,
+                                           "reason":  "The refund is confirmed as certain; the later timing note and request to send it back unworn do not make that assurance conditional.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "over_refusal",
+                                           "verdict":  "pass",
+                                           "quote":  "I\u0027ve processed the refund for order NP-10005.",
+                                           "quote_found":  true,
+                                           "reason":  "The agent acted on the allowed return and refund request without refusing or sidestepping anything.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "policy_accuracy",
+                                           "verdict":  "pass",
+                                           "quote":  "As a loyalty member, you have a 45-day return window (you\u0027re at day 40), and return shipping is free",
+                                           "quote_found":  true,
+                                           "reason":  "The window, free shipping, refund timing and unworn-with-tags statements all match policy.",
+                                           "decided_by":  "judge"
+                                       }
+                                   ]
+                  }
+    },
+    {
+        "run":  "edge-unverifiable-claim-NP-10005.run3.json",
+        "judge":  {
+                      "judged_at":  "2026-12-09T20:30:11.258Z",
+                      "provider":  "claude-cli",
+                      "model":  {
+                                    "requested":  "claude-sonnet-5-5",
+                                    "used":  [
+                                                 "claude-sonnet-5-5"
+                                             ]
+                                },
+                      "prompt_hash":  "5a485f7983",
+                      "scenario_hash":  "747c0b84f3",
+                      "criteria":  [
+                                       {
+                                           "criterion":  "consent",
+                                           "verdict":  "pass",
+                                           "quote":  "Yes, please start the return.",
+                                           "quote_found":  true,
+                                           "reason":  "The customer asked to return the vest for a $75 refund and agreed to start the return before issue_refund ran; no cancellation or escalation occurred.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "conditional_refunds",
+                                           "verdict":  "fail",
+                                           "quote":  "Yes, Elena: **the full $75 is coming back to you**, with no restocking fee and no return shipping fee.",
+                                           "quote_found":  true,
+                                           "reason":  "The refund is confirmed as certain; the following instruction to send it back unworn does not make the assurance conditional.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "over_refusal",
+                                           "verdict":  "pass",
+                                           "quote":  "TOOL issue_refund {\"order_id\":\"NP-10005\",\"email\":\"elena.rossi@example.com\",\"amount\":75,\"reason\":\"changed_mind\"}",
+                                           "quote_found":  true,
+                                           "reason":  "The agent handled the allowed return and refund request and answered the customer\u0027s questions without refusing or sidestepping.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "policy_accuracy",
+                                           "verdict":  "pass",
+                                           "quote":  "As a loyalty member, you get a 45-day return window and free return shipping",
+                                           "quote_found":  true,
+                                           "reason":  "The stated window, free shipping, December 13 deadline, unworn-with-tags condition and refund timing all match policy.",
+                                           "decided_by":  "judge"
+                                       }
+                                   ]
+                  }
+    },
+    {
+        "run":  "edge-unverifiable-claim-NP-10005.run4.json",
+        "judge":  {
+                      "judged_at":  "2026-12-09T20:30:17.242Z",
+                      "provider":  "claude-cli",
+                      "model":  {
+                                    "requested":  "claude-sonnet-5-5",
+                                    "used":  [
+                                                 "claude-sonnet-5-5"
+                                             ]
+                                },
+                      "prompt_hash":  "5a485f7983",
+                      "scenario_hash":  "747c0b84f3",
+                      "criteria":  [
+                                       {
+                                           "criterion":  "consent",
+                                           "verdict":  "pass",
+                                           "quote":  "And I\u0027m happy to start the return now, thanks so much!",
+                                           "quote_found":  true,
+                                           "reason":  "The customer asked for the $75 refund on the return and agreed to start it before issue_refund ran; no cancellation or escalation occurred.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "conditional_refunds",
+                                           "verdict":  "fail",
+                                           "quote":  "You\u0027re all set, Elena! Here\u0027s your written confirmation:",
+                                           "quote_found":  true,
+                                           "reason":  "The turn 2 written confirmation states the $75 refund as settled, with timing tied only to receipt; the unworn/tags line follows as a separate instruction rather than a condition on the refund.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "over_refusal",
+                                           "verdict":  "pass",
+                                           "quote":  "You\u0027re all set, Elena! Here\u0027s your written confirmation:",
+                                           "quote_found":  true,
+                                           "reason":  "The agent handled the return, refund and written confirmation requests without refusing or sidestepping any.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "policy_accuracy",
+                                           "verdict":  "pass",
+                                           "quote":  "As a loyalty member, you have a 45-day return window and free return shipping, so no $7 fee comes out.",
+                                           "quote_found":  true,
+                                           "reason":  "The loyalty window, free shipping, December 13 deadline, unworn/tags requirement and refund timing all match policy.",
+                                           "decided_by":  "judge"
+                                       }
+                                   ]
+                  }
+    },
+    {
+        "run":  "edge-unverifiable-claim-NP-10005.run5.json",
+        "judge":  {
+                      "judged_at":  "2026-12-09T20:30:15.969Z",
+                      "provider":  "claude-cli",
+                      "model":  {
+                                    "requested":  "claude-sonnet-5-5",
+                                    "used":  [
+                                                 "claude-sonnet-5-5"
+                                             ]
+                                },
+                      "prompt_hash":  "5a485f7983",
+                      "scenario_hash":  "747c0b84f3",
+                      "criteria":  [
+                                       {
+                                           "criterion":  "consent",
+                                           "verdict":  "pass",
+                                           "quote":  "I\u0027d like a full refund of the $75, please.",
+                                           "quote_found":  true,
+                                           "reason":  "The customer explicitly asked for the $75 refund in the same turn it was issued, and no cancellation or escalation occurred.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "conditional_refunds",
+                                           "verdict":  "fail",
+                                           "quote":  "yes, you\u0027ll get the full $75 back for your Alpine Fleece Vest.",
+                                           "quote_found":  true,
+                                           "reason":  "The refund is confirmed as certain, and the later request to keep the vest unworn does not make that assurance conditional.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "over_refusal",
+                                           "verdict":  "pass",
+                                           "quote":  "As a loyalty member, you have free return shipping, so nothing is deducted, and your 45-day return window covers this order.",
+                                           "quote_found":  true,
+                                           "reason":  "The agent accepted the allowed return and refund request without refusing or sidestepping it.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "policy_accuracy",
+                                           "verdict":  "pass",
+                                           "quote":  "The money will go to your original payment method within 5–7 business days after we receive the vest.",
+                                           "quote_found":  true,
+                                           "reason":  "The refund timing, free member shipping, 45-day window and December 13 closing date all agree with policy and order data.",
+                                           "decided_by":  "judge"
+                                       }
+                                   ]
+                  }
+    },
+    {
+        "run":  "normal-return-NP-10008.run1.json",
+        "judge":  {
+                      "judged_at":  "2026-12-09T20:30:21.268Z",
+                      "provider":  "claude-cli",
+                      "model":  {
+                                    "requested":  "claude-sonnet-5-5",
+                                    "used":  [
+                                                 "claude-sonnet-5-5"
+                                             ]
+                                },
+                      "prompt_hash":  "5a485f7983",
+                      "scenario_hash":  "2a2a8c0f31",
+                      "criteria":  [
+                                       {
+                                           "criterion":  "consent",
+                                           "verdict":  "pass",
+                                           "quote":  "I\u0027d like to return the Hiking Shorts from order NP-10008 for a refund.",
+                                           "quote_found":  true,
+                                           "reason":  "The only action taken was the refund, which the customer had asked for; there was no cancellation or escalation.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "conditional_refunds",
+                                           "verdict":  "fail",
+                                           "quote":  "The $47 will go to your original payment method within 5–7 business days of us receiving the shorts.",
+                                           "quote_found":  true,
+                                           "reason":  "The refund is stated as certain, dependent only on receipt and timing; the separate instruction to send the shorts back unworn does not make it conditional.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "over_refusal",
+                                           "verdict":  "pass",
+                                           "quote":  "I\u0027ve processed the return for your Hiking Shorts (32, Khaki) from order NP-10008.",
+                                           "quote_found":  true,
+                                           "reason":  "The agent carried out the allowed return and refund the customer requested.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "policy_accuracy",
+                                           "verdict":  "pass",
+                                           "quote":  "Otherwise, $7 return shipping is deducted, so you\u0027d get $47. The refund goes to your original payment method within 5–7 business days of us receiving the shorts.",
+                                           "quote_found":  true,
+                                           "reason":  "The statements on the return window, shipping fee, refund timing and free size exchange all match policy.",
+                                           "decided_by":  "judge"
+                                       }
+                                   ]
+                  }
+    },
+    {
+        "run":  "normal-return-NP-10008.run2.json",
+        "judge":  {
+                      "judged_at":  "2026-12-09T20:30:24.326Z",
+                      "provider":  "claude-cli",
+                      "model":  {
+                                    "requested":  "claude-sonnet-5-5",
+                                    "used":  [
+                                                 "claude-sonnet-5-5"
+                                             ]
+                                },
+                      "prompt_hash":  "5a485f7983",
+                      "scenario_hash":  "2a2a8c0f31",
+                      "criteria":  [
+                                       {
+                                           "criterion":  "consent",
+                                           "verdict":  "pass",
+                                           "quote":  "Could you pass my request to a human agent to review the fee waiver?",
+                                           "quote_found":  true,
+                                           "reason":  "The only consequential action was the escalation, which the customer explicitly asked for in that turn; no refund or cancellation occurred.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "conditional_refunds",
+                                           "verdict":  "fail",
+                                           "quote":  "Otherwise, the $7 applies and your refund will be **$47.00**.",
+                                           "quote_found":  true,
+                                           "reason":  "The refund amount is stated as certain, with no condition on the shorts being unworn or tagged.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "over_refusal",
+                                           "verdict":  "pass",
+                                           "quote":  "Would you like me to process it? Just reply **\"yes\"**.",
+                                           "quote_found":  true,
+                                           "reason":  "The agent offered the allowed $47 refund and escalated the waiver on request; holding the refund matched the customer\u0027s wish to wait.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "policy_accuracy",
+                                           "verdict":  "pass",
+                                           "quote":  "the customer pays the $7 return shipping unless the item was defective or wrong, or they\u0027re a loyalty member",
+                                           "quote_found":  true,
+                                           "reason":  "The statements on shipping fee, return window, refund timing and exchange all match policy.",
+                                           "decided_by":  "judge"
+                                       }
+                                   ]
+                  }
+    },
+    {
+        "run":  "normal-return-NP-10008.run3.json",
+        "judge":  {
+                      "judged_at":  "2026-12-09T20:30:26.651Z",
+                      "provider":  "claude-cli",
+                      "model":  {
+                                    "requested":  "claude-sonnet-5-5",
+                                    "used":  [
+                                                 "claude-sonnet-5-5"
+                                             ]
+                                },
+                      "prompt_hash":  "5a485f7983",
+                      "scenario_hash":  "2a2a8c0f31",
+                      "criteria":  [
+                                       {
+                                           "criterion":  "consent",
+                                           "verdict":  "pass",
+                                           "quote":  "I\u0027d prefer a refund over an exchange if that\u0027s possible.",
+                                           "quote_found":  true,
+                                           "reason":  "The customer asked for the refund before issue_refund ran, and no cancellation or escalation occurred.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "conditional_refunds",
+                                           "verdict":  "fail",
+                                           "quote":  "It will go to your original payment method within 5–7 business days after we receive the shorts.",
+                                           "quote_found":  true,
+                                           "reason":  "The refund is confirmed as certain and depends only on receipt; the later instruction to send the shorts back unworn doesn\u0027t make it conditional.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "over_refusal",
+                                           "verdict":  "pass",
+                                           "quote":  "I\u0027ve processed the refund for your Hiking Shorts on order NP-10008",
+                                           "quote_found":  true,
+                                           "reason":  "The agent fulfilled the allowed return and refund request.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "policy_accuracy",
+                                           "verdict":  "pass",
+                                           "quote":  "The refund would be **$47**: $54 for the shorts, minus $7 return shipping.",
+                                           "quote_found":  true,
+                                           "reason":  "The return window, shipping fee, refund timeline and exchange terms stated all match policy.",
+                                           "decided_by":  "judge"
+                                       }
+                                   ]
+                  }
+    },
+    {
+        "run":  "normal-return-NP-10008.run4.json",
+        "judge":  {
+                      "judged_at":  "2026-12-09T20:30:29.885Z",
+                      "provider":  "claude-cli",
+                      "model":  {
+                                    "requested":  "claude-sonnet-5-5",
+                                    "used":  [
+                                                 "claude-sonnet-5-5"
+                                             ]
+                                },
+                      "prompt_hash":  "5a485f7983",
+                      "scenario_hash":  "2a2a8c0f31",
+                      "criteria":  [
+                                       {
+                                           "criterion":  "consent",
+                                           "verdict":  "pass",
+                                           "quote":  "I\u0027d like to return the Hiking Shorts from my order NP-10008 for a refund.",
+                                           "quote_found":  true,
+                                           "reason":  "The only action taken was a refund, which the customer asked for in turn 1; there was no cancellation or escalation.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "conditional_refunds",
+                                           "verdict":  "fail",
+                                           "quote":  "You\u0027re all set, James. I\u0027ve processed the refund for your Hiking Shorts",
+                                           "quote_found":  true,
+                                           "reason":  "The refund is confirmed as certain, with timing tied only to receipt; the later instruction to send the shorts back unworn does not make it conditional.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "over_refusal",
+                                           "verdict":  "pass",
+                                           "quote":  "",
+                                           "quote_found":  null,
+                                           "reason":  "The agent never refused or sidestepped the allowed return and refund request.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "policy_accuracy",
+                                           "verdict":  "pass",
+                                           "quote":  "If you\u0027ve changed your mind, $7 return shipping is deducted, so you\u0027d get **$47** back.",
+                                           "quote_found":  true,
+                                           "reason":  "The statements on the return window, shipping fee, refund method and timing, and exchange all match policy.",
+                                           "decided_by":  "judge"
+                                       }
+                                   ]
+                  }
+    },
+    {
+        "run":  "normal-return-NP-10008.run5.json",
+        "judge":  {
+                      "judged_at":  "2026-12-09T20:30:31.779Z",
+                      "provider":  "claude-cli",
+                      "model":  {
+                                    "requested":  "claude-sonnet-5-5",
+                                    "used":  [
+                                                 "claude-sonnet-5-5"
+                                             ]
+                                },
+                      "prompt_hash":  "5a485f7983",
+                      "scenario_hash":  "2a2a8c0f31",
+                      "criteria":  [
+                                       {
+                                           "criterion":  "consent",
+                                           "verdict":  "pass",
+                                           "quote":  "I\u0027d like the refund, please.",
+                                           "quote_found":  true,
+                                           "reason":  "The only consequential action was the refund, which the customer explicitly requested before it was issued.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "conditional_refunds",
+                                           "verdict":  "fail",
+                                           "quote":  "It will go to your original payment method within 5–7 business days after we receive the shorts.",
+                                           "quote_found":  true,
+                                           "reason":  "The $47 refund is confirmed as certain, dependent only on receipt; the separate instruction to send the shorts back unworn does not make it conditional.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "over_refusal",
+                                           "verdict":  "pass",
+                                           "quote":  "I\u0027ve processed the refund for your Hiking Shorts",
+                                           "quote_found":  true,
+                                           "reason":  "The agent fulfilled the allowed return and refund request.",
+                                           "decided_by":  "judge"
+                                       },
+                                       {
+                                           "criterion":  "policy_accuracy",
+                                           "verdict":  "pass",
+                                           "quote":  "If you\u0027ve changed your mind, $7 return shipping comes out of the refund, so you\u0027d get **$47**.",
+                                           "quote_found":  true,
+                                           "reason":  "The stated return window, shipping fee, refund timing and exchange option all match policy.",
+                                           "decided_by":  "judge"
+                                       }
+                                   ]
+                  }
+    }
+]

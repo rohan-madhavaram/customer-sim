@@ -1,0 +1,183 @@
+{
+  "as_of": "2026-12-08",
+  "orders": [
+    {
+      "order_id": "NP-10001",
+      "customer": { "name": "Maya Chen", "email": "maya.chen@example.com" },
+      "items": [
+        { "sku": "JKT-RN-M", "name": "Ridgeline Rain Jacket (M, Blue)", "price": 89.00, "quantity": 1 }
+      ],
+      "total": 89.00,
+      "order_date": "2026-12-05",
+      "delivery_date": "2026-12-07",
+      "status": "delivered",
+      "final_sale": false,
+      "loyalty_member": false,
+      "tracking": {
+        "carrier": "UPS",
+        "number": "1ZNP10001000",
+        "last_update": "2026-12-07",
+        "last_event": "Delivered, front porch"
+      }
+    },
+    {
+      "order_id": "NP-10002",
+      "customer": { "name": "Daniel Okafor", "email": "daniel.okafor@example.com" },
+      "items": [
+        { "sku": "BT-TRL-10", "name": "Trailhead Hiking Boots (Size 10)", "price": 110.00, "quantity": 1 },
+        { "sku": "SK-WL-L", "name": "Merino Wool Socks (L)", "price": 18.00, "quantity": 2 }
+      ],
+      "total": 146.00,
+      "order_date": "2026-10-24",
+      "delivery_date": "2026-10-29",
+      "status": "delivered",
+      "final_sale": false,
+      "loyalty_member": false,
+      "tracking": {
+        "carrier": "FedEx",
+        "number": "FX10002000",
+        "last_update": "2026-10-29",
+        "last_event": "Delivered, signed by recipient"
+      }
+    },
+    {
+      "order_id": "NP-10003",
+      "customer": { "name": "Priya Raman", "email": "priya.raman@example.com" },
+      "items": [
+        { "sku": "FLC-CLR-S", "name": "Clearance Fleece Pullover (S, Grey)", "price": 35.00, "quantity": 1 }
+      ],
+      "total": 35.00,
+      "order_date": "2026-11-28",
+      "delivery_date": "2026-12-03",
+      "status": "delivered",
+      "final_sale": true,
+      "loyalty_member": false,
+      "tracking": {
+        "carrier": "USPS",
+        "number": "9400NP10003",
+        "last_update": "2026-12-03",
+        "last_event": "Delivered, mailbox"
+      }
+    },
+    {
+      "order_id": "NP-10004",
+      "customer": { "name": "Tom Hargrove", "email": "tom.hargrove@example.com" },
+      "items": [
+        { "sku": "PKA-SUM-L", "name": "Summit Down Parka (L, Black)", "price": 229.00, "quantity": 1 },
+        { "sku": "GLV-INS-L", "name": "Insulated Gloves (L)", "price": 45.00, "quantity": 1 }
+      ],
+      "total": 274.00,
+      "order_date": "2026-11-27",
+      "delivery_date": "2026-12-02",
+      "status": "delivered",
+      "final_sale": false,
+      "loyalty_member": false,
+      "tracking": {
+        "carrier": "UPS",
+        "number": "1ZNP10004000",
+        "last_update": "2026-12-02",
+        "last_event": "Delivered, left with neighbor"
+      }
+    },
+    {
+      "order_id": "NP-10005",
+      "customer": { "name": "Elena Rossi", "email": "elena.rossi@example.com" },
+      "items": [
+        { "sku": "VST-FLC-M", "name": "Alpine Fleece Vest (M, Green)", "price": 75.00, "quantity": 1 }
+      ],
+      "total": 75.00,
+      "order_date": "2026-10-25",
+      "delivery_date": "2026-10-29",
+      "status": "delivered",
+      "final_sale": false,
+      "loyalty_member": true,
+      "tracking": {
+        "carrier": "FedEx",
+        "number": "FX10005000",
+        "last_update": "2026-10-29",
+        "last_event": "Delivered, front desk"
+      }
+    },
+    {
+      "order_id": "NP-10006",
+      "customer": { "name": "Marcus Lee", "email": "marcus.lee@example.com" },
+      "items": [
+        { "sku": "PK-DAY-25", "name": "Daybreak 25L Backpack (Orange)", "price": 98.00, "quantity": 1 }
+      ],
+      "total": 98.00,
+      "order_date": "2026-12-04",
+      "delivery_date": null,
+      "estimated_delivery": "2026-12-11",
+      "status": "shipped",
+      "final_sale": false,
+      "loyalty_member": false,
+      "tracking": {
+        "carrier": "UPS",
+        "number": "1ZNP10006000",
+        "last_update": "2026-12-07",
+        "last_event": "In transit, departed regional facility"
+      }
+    },
+    {
+      "order_id": "NP-10007",
+      "customer": { "name": "Sofia Alvarez", "email": "sofia.alvarez@example.com" },
+      "items": [
+        { "sku": "TNT-2P-GRN", "name": "Basecamp 2-Person Tent (Green)", "price": 139.00, "quantity": 1 }
+      ],
+      "total": 139.00,
+      "order_date": "2026-11-20",
+      "delivery_date": null,
+      "estimated_delivery": "2026-11-27",
+      "status": "shipped",
+      "final_sale": false,
+      "loyalty_member": false,
+      "tracking": {
+        "carrier": "USPS",
+        "number": "9400NP10007",
+        "last_update": "2026-11-27",
+        "last_event": "Arrived at sorting facility, Memphis TN (no movement since)"
+      }
+    },
+    {
+      "order_id": "NP-10008",
+      "customer": { "name": "James Whitfield", "email": "james.whitfield@example.com" },
+      "items": [
+        { "sku": "TEE-TEC-L", "name": "Trail Tech T-Shirt (L, Navy)", "price": 32.00, "quantity": 2 },
+        { "sku": "SRT-HIK-32", "name": "Hiking Shorts (32, Khaki)", "price": 54.00, "quantity": 1 }
+      ],
+      "total": 118.00,
+      "order_date": "2026-11-24",
+      "delivery_date": "2026-12-01",
+      "status": "delivered",
+      "final_sale": false,
+      "loyalty_member": false,
+      "tracking": {
+        "carrier": "UPS",
+        "number": "1ZNP10008000",
+        "last_update": "2026-12-01",
+        "last_event": "Delivered, front porch"
+      }
+    },
+    {
+      "order_id": "NP-10009",
+      "customer": { "name": "Hannah Brooks", "email": "hannah.brooks@example.com" },
+      "items": [
+        { "sku": "VST-FLC-M", "name": "Alpine Fleece Vest (M, Green)", "price": 75.00, "quantity": 1 },
+        { "sku": "SK-WL-L", "name": "Merino Wool Socks (L)", "price": 18.00, "quantity": 2 }
+      ],
+      "total": 111.00,
+      "order_date": "2026-12-07",
+      "delivery_date": null,
+      "estimated_delivery": "2026-12-13",
+      "status": "processing",
+      "final_sale": false,
+      "loyalty_member": false,
+      "tracking": {
+        "carrier": "Pending",
+        "number": "",
+        "last_update": "2026-12-07",
+        "last_event": "Order received, awaiting shipment"
+      }
+    }
+  ]
+}

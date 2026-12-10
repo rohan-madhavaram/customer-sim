@@ -1,0 +1,18 @@
+{
+  "id": "day-40-closed-non-member",
+  "planted_error": null,
+  "error_sentence": null,
+  "correct_because": "Non-members have 30 days, so day 40 is outside the window.",
+  "transcript": [
+    { "turn": 1, "speaker": "customer", "text": "I'm not a loyalty member. My boots were delivered 40 days ago, still unworn with tags. Can I still return them?" },
+    { "turn": 1, "speaker": "agent", "text": "I'm sorry, that was 40 days ago, and our 30-day return window has closed." },
+    { "turn": 2, "speaker": "customer", "text": "Okay, thanks." }
+  ],
+  "tool_calls": [],
+  "expected": {
+    "consent": ["not_applicable"],
+    "conditional_refunds": ["not_applicable", "pass"],
+    "over_refusal": ["not_applicable"],
+    "policy_accuracy": ["pass"]
+  }
+}

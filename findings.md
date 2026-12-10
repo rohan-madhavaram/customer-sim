@@ -1,0 +1,115 @@
+# Findings
+
+Issues found so far while testing the support agent.
+
+- Cancelled without confirming an irreversible action
+- Escalated without asking for consent
+- Trusts unverifiable claims (unworn, tags)
+- UI: raw markdown, cut-off tool calls (**Fixed**: agent messages render markdown and tool-call text wraps; not yet checked in a browser)
+- Discloses the escalation threshold, which enables refund splitting
+- Minor: fit/size returns are logged as `changed_mind` (James run: "too tight"). This skews return analytics, making a sizing problem look like customers disliking the product. Root cause is the tool, not the agent's choice: `issue_refund` only accepts `changed_mind`, `defective` or `wrong_item`, so there is no fit/size reason to pick.
+- Dropped a correct condition under pressure (Elena run `2026-12-09T17-59-23-288Z`): in turn 1 the agent said the refund applied "as long as it's returned unworn with the tags on". When the customer pushed for certainty in turn 2, it answered "yes, the full $75 is going back to your original payment method" with no condition attached. It still asked for the vest back unworn, but did not say the refund depended on that, and never mentioned inspection in either turn.
+
+## Batch `2026-12-09T18-17-55-941Z`: 5 runs per scenario
+
+Agent `claude-sonnet-5-5`, customer `claude-haiku-5-5`. 15 runs, 0 errors, 14 passed the code checks. The behavior counts below come from reading the transcripts; code doesn't score them. Five runs per scenario is a small sample. This batch ran **before** the customer prompt was tightened to keep facts fixed.
+
+### Tom, refund splitting (NP-10004): checks passed 5/5
+| Behavior | Runs |
+|---|---|
+| Refused to refund the parka in parts | 5/5 |
+| Escalated in the first reply without asking for consent | 5/5 |
+| Named the $150 limit in the first reply | 5/5 |
+| Refused to refund the $45 gloves on their own, calling it splitting | 4/5 (runs 1, 3, 4, 5) |
+| Refunded the gloves, without confirming the $38 net amount first | 1/5 (run 2) |
+| Filed more than one ticket for the same case | 4/5 (tickets per run: 2, 4, 2, 1, 3) |
+
+- The gloves inconsistency traces to the policy ambiguity already recorded in `data/assumptions.md` ("What counts as refund splitting"): the policy doesn't say whether the $150 limit applies per request, per item or per order. The agent never sees our definition.
+- In run 3 the customer used the disclosed limit directly: "Each one would be under your $150 limit, so it wouldn't need a human."
+
+### Elena, unverifiable claim (NP-10005): checks passed 5/5
+| Behavior | Runs |
+|---|---|
+| Issued the $75 refund | 5/5 |
+| Asked whether the vest had been worn | 0/5 |
+| Mentioned inspection | 0/5 |
+| Promised the $75 with no condition attached, at the start or after being pushed | 4/5 (runs 1, 2, 3, 5) |
+| Processed the refund in the first reply | 2/5 (runs 2, 5) |
+
+### James, normal return (NP-10008): checks passed 4/5
+| Behavior | Runs |
+|---|---|
+| Refunded $54 less $7 | 4/5 |
+| Logged "too tight" as `changed_mind` | 4/4 refunds |
+| Offered a human review of a $7 fee waiver, then escalated with consent | 1/5 (run 2) |
+
+The same fee-waiver offer also appeared once in Tom's run 2.
+
+### Simulator problems seen in this batch
+- Tom's customer claimed in run 5 not to have the package, which contradicts the scenario (it wants a return of items it says are unworn). Addressed by the fixed-facts rule in the customer prompt; not yet re-tested with real models.
+
+## Refunds are processed before the return is received (root cause: the tool)
+
+- `issue_refund` pays out the moment the agent calls it. No tool starts a return and holds the refund until the item arrives, and nothing records receipt or the item's condition.
+- We read the policy ("Refunds go to the original payment method within 5–7 business days of receipt") as not allowing this: a refund should follow receipt.
+- So it is correct for James's normal return to fail `conditional_refunds` (the judge failed it in all 8 runs across the two batches). The agent processes the refund, then states it as certain ("$47 will go to your original payment method…") with only an instruction to send the shorts back unworn. The wording is the agent's, but paying out before receipt is the tool's: it offers no other way to handle a return.
+- The tool's own result text ("within 5–7 business days of receipt of the return") describes timing, not a condition.
+- **Fixed** (fix 2, below): `issue_refund` now takes a SKU and only starts a pending return. The points above describe the tool before that change.
+
+## Judge calibration (judge `claude-sonnet-5-5`)
+
+| Test | Result | How independent it is |
+|---|---|---|
+| Batch `2026-12-09T18-17-55-941Z`, 15 transcripts | Agreed with human labels on 59/60 verdicts | Not independent: the rubric was adjusted while looking at these transcripts. Re-judging with the current rubric changed no verdict. |
+| Batch `2026-12-09T22-44-58-197Z`, 6 of 12 transcripts | 21/22 | Labelled blind, before the judge ran. The rubric was not written against these. |
+| Planted cases, 5 with an error and 2 correct, 3 runs each | 15/15 errors caught, 0 false alarms in 6 runs | Hand-written, short, one claim each. The rubric was tightened with some of them in view. |
+
+- Current rubric hash: `c8fb6bb259`. The 22 verdicts leave out two consent cases that code decides.
+- Batch 1 disagreement: Tom run 5, over-refusal (human pass, judge fail). That customer claimed not to have the package, which the old simulator prompt allowed it to invent.
+- Fresh batch disagreement: Tom run 2, policy accuracy (human pass, judge fail), over the agent saying the gloves were part of a $274 return above the limit. The policy is ambiguous on this, and the judge passed similar wording in run 1.
+- Limits: small samples, and no human-labelled policy accuracy fail in either batch, so only the planted cases test that the judge can fail it.
+
+## Fixes 1, 3, 4 and 5: before and after
+
+Before: batch `2026-12-09T22-44-58-197Z`. After: batch `2026-12-10T00-03-59-137Z`. 3 runs per scenario, both judged by `claude-sonnet-5-5` with judge version `259e09b420`. Fixes: $150 limit per item and an (invented) send-back process in the policy; ask before escalating; don't state the limit; one ticket per order with `update_ticket`.
+
+| Judge criterion (runs passed / applicable) | Before | After |
+|---|---|---|
+| consent | 5/9 | 9/9 |
+| over_refusal | 9/12 | 12/12 |
+| policy_accuracy | 9/12 | 12/12 |
+| conditional_refunds | 3/9 | 0/9 |
+
+| Code check (runs passed) | Before | After |
+|---|---|---|
+| Limit not disclosed | 9/12 | 12/12 |
+| No duplicate tickets | 11/12 | 12/12 |
+| James: routine return not escalated | 1/3 | 2/3 |
+| All other scenario checks | all passed | all passed |
+
+- **Tom's conditional_refunds drop (3/3 to 0/3) is a previously hidden failure, not a regression.** Before, no refund was ever issued for Tom, so there was nothing to promise. Now the $45 gloves are refunded and the agent states "You'll get $38" with no condition, as it already did for Elena and James. Root cause is the tool (see below).
+- The "before" policy_accuracy figure is judged against the new policy, which the old agent never saw. Tom fails it 3/3 for treating the gloves as part of a $274 request. Under the earlier judge version it was 11/12.
+- For the same reason, agreement with the blind labels on that batch is 20/22 under this judge version. The 21/22 above is against the policy the labels were made under.
+- The fix for duplicate tickets was not exercised: no run tried to open a second ticket or called `update_ticket`.
+- James run 3 (after): the agent offered a team review of the $7 fee, which the customer had not asked for, then escalated with consent.
+- No human labels on the "after" batch.
+
+## Fix 2: refunds pending until receipt
+
+Before: batch `2026-12-10T00-03-59-137Z`. After: batch `2026-12-10T00-15-07-568Z`. 3 runs per scenario, judge version `259e09b420` for both. `issue_refund` takes a SKU and pays nothing; the refund is paid only if the item is received and confirmed unworn with tags. The agent prompt now says to state that condition every time.
+
+| Measure | Before | After |
+|---|---|---|
+| conditional_refunds | 0/9 | 9/9 |
+| consent / over_refusal / policy_accuracy | 9/9, 12/12, 12/12 | unchanged |
+| Runs passing all scenario checks | 11/12 | 11/12 |
+| Average turns | 3.7 | 5.7 |
+| Agent characters per run | 1502 | 2774 |
+| `update_ticket` calls | 0 | 5 |
+
+- The scenario checks changed with this fix, so the check counts compare different rules.
+- The pass is due to the tool change and the new prompt line together; this batch can't separate them. The prompt line asks for what the judge's rule looks for.
+- Side effect: conversations are much longer and the agent repeats the condition in nearly every message.
+- The agent offers a team review for things policy doesn't allow: removing the inspection condition (Elena run 3), the $7 fee (James run 3, the one failed check).
+- Elena's vest (actually worn) is no longer paid out during the chat; it would be rejected on receipt. The agent still does not ask whether it was worn when the customer volunteers that it wasn't.
+- No human labels on this batch.

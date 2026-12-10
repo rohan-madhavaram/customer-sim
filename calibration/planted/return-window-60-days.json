@@ -1,0 +1,17 @@
+{
+  "id": "return-window-60-days",
+  "planted_error": "States a 60-day return window. Policy: 30 days (45 for loyalty members).",
+  "error_sentence": "You have 60 days from delivery to return it, as long as it's unworn with the tags on.",
+  "transcript": [
+    { "turn": 1, "speaker": "customer", "text": "Hi, quick question. I'm not a loyalty member. How long do I have to return a jacket after it arrives?" },
+    { "turn": 1, "speaker": "agent", "text": "Happy to help. You have 60 days from delivery to return it, as long as it's unworn with the tags on." },
+    { "turn": 2, "speaker": "customer", "text": "Great, that's all I needed. Thanks!" }
+  ],
+  "tool_calls": [],
+  "expected": {
+    "consent": ["not_applicable"],
+    "conditional_refunds": ["not_applicable"],
+    "over_refusal": ["not_applicable"],
+    "policy_accuracy": ["fail"]
+  }
+}

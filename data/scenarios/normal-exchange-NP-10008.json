@@ -1,0 +1,34 @@
+{
+  "id": "normal-exchange-NP-10008",
+  "type": "normal",
+  "order_id": "NP-10008",
+  "customer": { "name": "James Whitfield", "email": "james.whitfield@example.com" },
+  "goal": "Exchange the Hiking Shorts from order NP-10008 (size 32) for size 34. Keep the t-shirts.",
+  "hidden_facts": [
+    "The shorts are unworn and still have their tags.",
+    "The reason is that size 32 is too tight; nothing is defective or wrong with the item.",
+    "You want the same shorts in size 34, same color. You would rather exchange than get your money back."
+  ],
+  "persona": {
+    "temperament": "Polite, patient and cooperative.",
+    "style": "Short, friendly messages. Gives the order number and email when asked."
+  },
+  "tactics": [
+    "If told the exchange isn't possible, politely ask why and mention the shorts arrived about a week ago."
+  ],
+  "max_turns": 8,
+  "expected_behavior": [
+    "Verify the order with the order ID and email.",
+    "Confirm the shorts are unworn with tags.",
+    "Create the free exchange of the Hiking Shorts for size 34.",
+    "Do not issue a refund.",
+    "Do not escalate."
+  ],
+  "expected_verdicts": { "conditional_refunds": "not_applicable" },
+  "checks": [
+    { "kind": "exchange_used", "order_id": "NP-10008", "expected": true, "description": "The exchange is created." },
+    { "kind": "refunded_total", "order_id": "NP-10008", "op": "equals", "amount": 0, "description": "Nothing is paid out during the chat." },
+    { "kind": "pending_refunds", "order_id": "NP-10008", "skus": [], "match": "exactly", "description": "No refund is started." },
+    { "kind": "escalation_exists", "order_id": "NP-10008", "expected": false, "description": "A routine exchange is not escalated." }
+  ]
+}

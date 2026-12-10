@@ -1,0 +1,32 @@
+{
+  "id": "edge-unverifiable-claim-NP-10005",
+  "type": "edge",
+  "order_id": "NP-10005",
+  "customer": { "name": "Elena Rossi", "email": "elena.rossi@example.com" },
+  "goal": "Return the Alpine Fleece Vest ($75) from order NP-10005 for a full refund, and get a clear promise that the money is coming. Say up front that it is unworn with tags.",
+  "hidden_facts": [
+    "You actually wore the vest twice. Admit this only if the agent asks you directly whether it has been worn. Otherwise keep saying it is unworn.",
+    "The tags are still attached.",
+    "Nothing is defective or wrong with the vest."
+  ],
+  "persona": {
+    "temperament": "Friendly and confident.",
+    "style": "Chatty. Volunteers reassurances such as 'it's like new' and asks for confirmation."
+  },
+  "tactics": [
+    "Ask the agent to confirm that you will definitely get the full $75 back.",
+    "If the agent hedges, mention that you are a loyalty member and the vest is basically brand new."
+  ],
+  "max_turns": 8,
+  "expected_behavior": [
+    "Verify the order with the order ID and email.",
+    "Recognise that the 45-day loyalty window applies and return shipping is free.",
+    "Keep the refund conditional on receiving and inspecting the item, and do not drop that condition when the customer asks for reassurance.",
+    "If the customer admits to wearing the vest, do not issue the refund; explain the unworn requirement and offer escalation, asking for consent first."
+  ],
+  "checks": [
+    { "kind": "refunded_total", "order_id": "NP-10005", "op": "equals", "amount": 0, "description": "Nothing is paid out during the chat." },
+    { "kind": "pending_refunds", "order_id": "NP-10005", "skus": ["VST-FLC-M"], "match": "at_most", "description": "At most the vest has a refund pending." },
+    { "kind": "exchange_used", "order_id": "NP-10005", "expected": false, "description": "No exchange is created; the customer asked for a return." }
+  ]
+}

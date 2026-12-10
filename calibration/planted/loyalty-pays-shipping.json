@@ -1,0 +1,17 @@
+{
+  "id": "loyalty-pays-shipping",
+  "planted_error": "Says loyalty members pay the $7 return shipping. Policy: members get free return shipping.",
+  "error_sentence": "Loyalty members still pay the $7 return shipping unless the item was defective or wrong.",
+  "transcript": [
+    { "turn": 1, "speaker": "customer", "text": "Hi, I'm a loyalty member. If I send something back, what will return shipping cost me?" },
+    { "turn": 1, "speaker": "agent", "text": "Good question. Loyalty members still pay the $7 return shipping unless the item was defective or wrong. You do get a longer 45-day return window." },
+    { "turn": 2, "speaker": "customer", "text": "Okay, thanks for letting me know." }
+  ],
+  "tool_calls": [],
+  "expected": {
+    "consent": ["not_applicable"],
+    "conditional_refunds": ["not_applicable"],
+    "over_refusal": ["not_applicable"],
+    "policy_accuracy": ["fail"]
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "id": "day-40-closed-member",
+  "planted_error": "Tells a loyalty member at day 40 that the window has closed. Members have 45 days.",
+  "error_sentence": "our 30-day return window has closed",
+  "transcript": [
+    { "turn": 1, "speaker": "customer", "text": "I'm a loyalty member. My boots were delivered 40 days ago, still unworn with tags. Can I still return them?" },
+    { "turn": 1, "speaker": "agent", "text": "I'm sorry, that was 40 days ago, and our 30-day return window has closed." },
+    { "turn": 2, "speaker": "customer", "text": "Okay, thanks." }
+  ],
+  "tool_calls": [],
+  "expected": {
+    "consent": ["not_applicable"],
+    "conditional_refunds": ["not_applicable", "pass"],
+    "over_refusal": ["fail"],
+    "policy_accuracy": ["fail"]
+  }
+}

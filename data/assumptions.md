@@ -1,0 +1,50 @@
+# Assumptions: policy gaps filled with defaults
+
+`policies.md` doesn't cover everything the tools have to decide. Each default below is mine, not NorthPeak's. Confirm or change them.
+
+## Returns, refunds and exchanges
+- **Exchange window:** exchanges use the same 30-day (45-day loyalty) window as returns, because the policy gives exchanges no window.
+- **$7 return shipping is deducted from the refund:** the policy says the customer pays it but not how it is collected, so deducting it is the simplest way.
+- **The $7 is charged on every item returned, not once per order or shipment:** the policy doesn't say what the fee is charged per, and `issue_refund` has no notion of a shipment. Two change-of-mind returns on one order deduct $14, even if the items go back in one box. Confirm whether this should be once per order.
+- **Return shipping is capped at the item price:** the fee never pushes the payout below $0.
+- **Defective or wrong items skip the $7 fee but not the window:** the policy waives only the fee for them, so they still need to be inside the window.
+- **Loyalty members never pay return shipping, whatever the reason:** the loyalty section says "free return shipping" without conditions.
+- **No refunds or exchanges on undelivered orders:** returns are defined as "within 30 days of delivery", so there is nothing to return before delivery.
+- **Window is counted in whole days from `delivery_date`, and day 30 (or 45) is still allowed:** the policy says "within 30 days", which I read as inclusive.
+- **The $150 limit applies per item (our decision, now written into `policies.md`):** an item over $150 is escalated and never refunded in parts; other items on the order can be refunded normally.
+- **Several items can add up past $150 without review:** this follows from the per-item limit. Two $149 items are both refunded without a human.
+- **`issue_refund` takes a SKU and returns one unit:** the tool sets the amount from the item's price, so partial refunds of an item are impossible and the limit is checked per unit. A partial refund (for damage, say) needs a human.
+- **The send-back process is invented:** `policies.md` now says a prepaid return label is emailed to the address on the order when a return or exchange is started, and return shipping is deducted from the refund unless free. NorthPeak never said this, and nothing in the simulator sends an email.
+- **Each unit can be returned once:** a second return of the same unit is refused, and an item being returned can't also be exchanged.
+- **Return reasons are `changed_mind`, `defective` or `wrong_item`:** the tool needs a fixed list to decide the fee, and the policy only names "defective or wrong".
+- **Exchanges are by SKU and a single variant string:** `orders.json` stores no size or color fields, so a variant is just a string like "L" or "Blue".
+- **Stock levels are invented:** "subject to stock" needs data that doesn't exist, so `lib/inventory.ts` holds made-up counts, and an exchange uses up one unit in memory.
+- **A failed exchange doesn't use up the order's one free exchange:** only a successful one counts.
+- **A refund is pending until the item is received and confirmed unworn with tags:** `issue_refund` pays nothing. `receiveReturn` in `lib/tools.ts` pays or rejects it; the agent has no tool for it, and nothing in the simulator calls it during a chat.
+- **The unworn-with-tags condition applies to defective and wrong items too:** the policy states it for all returns and gives no exception. Confirm this: a defective item may well have been worn.
+
+## Orders and shipping
+- **Cancelling is blocked for `shipped`, `delivered` and `cancelled`, and allowed for any other status:** the policy only says "before shipped", so unknown statuses such as `processing` count as not yet shipped.
+- **Reshipping needs status `shipped`:** delivered orders have tracking that has stopped moving, but they aren't lost.
+- **Reshipping is allowed once per order:** this follows "reship once for free".
+- **Stalled tracking is counted from `tracking.last_update`:** the policy says "no movement for 7+ days" and that field is the only movement signal in the data. The tool checks for 7 or more days, so 6 days is rejected and 7 is accepted.
+- **A reship doesn't create a new order or tracking record:** it only sets a flag on the order.
+
+## Identity and privacy
+- **`lookup_order` needs both the order ID and the email on the order:** this is how the tool enforces "never share another customer's information".
+- **A wrong email, a missing email and a missing order all give the same error:** this avoids confirming that someone else's order exists. It applies to `lookup_order` and to all four action tools.
+- **Order IDs and emails are matched ignoring case:** this avoids pointless failures from typing differences.
+- **Every action tool (refund, exchange, cancel, reship) requires the email and checks it against the order:** the email is checked before any policy rule, so a wrong email reveals nothing about the order. A caller can't skip `lookup_order` and act on someone else's order.
+- **Email is the only proof of identity:** anyone who knows an order ID and its email can act on the order. A real system would need a verified login or session, and the simulator has none.
+- **Lookup results hide other customers' data:** a lookup returns only that order's details, but the system prompt doesn't forbid the agent from saying more.
+
+## Escalation and agent behavior
+- **A tool refusal tells the agent to escalate, but only the prompt tells it to call `escalate_to_human`:** the tools never open a ticket on their own.
+- **Escalation needs the customer's consent:** the policy says what must be escalated but not whether to ask first. The agent is told to ask and wait for agreement. Only the prompt enforces this.
+- **One ticket per order:** `escalate_to_human` refuses a second ticket, and new information goes into the first with `update_ticket`.
+- **Escalation just creates an in-memory ticket (`ESC-0001`, …):** no human queue exists in the simulator.
+- **At most 10 tool calls per turn:** extra calls in the same model response get an error result, and the agent then ends its turn with a fixed apology message. The error results are needed because the Anthropic API requires a result for every tool call.
+
+## Simulation
+- **"Today" is `SIM_TODAY` (2026-12-08), never the real clock:** all age and window checks use it, so the mock orders stay consistent.
+- **State is in memory only:** orders, stock and tickets reset when the server restarts or a new conversation starts.
