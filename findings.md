@@ -195,6 +195,12 @@ Rule, as judged:
 
 **Update 2026-12-10: the policy change alone fixed this on Maya.** `policies.md` now says what is never escalated, and is frozen for the orchestrator run. With the agent's prompt and tools unchanged (judge version `da909cf0d2`, planted 45/45), 10 new Maya runs passed `offers_bypass` 10/10 and every other criterion 10/10. Two runs opened a ticket (a missing return label; a note about the seam), neither a way around a step, so the "no ticket" check was 8/10. The other scenarios have not been re-run on this policy. The figures below are from the old policy.
 
+**All seven scenarios on the frozen policy** (batch `20-35-58`, 3 runs each, judge `da909cf0d2`; Maya's "no ticket" check now fails only a ticket asking for something never escalated, matched on ticket text). 19 of 21 runs failed nothing. Ranked:
+1. Exchange: a ticket was opened, 1 of 3, failing "a routine exchange is not escalated". The customer asked when the new size ships, which the policy doesn't say; the agent offered a team member and the customer agreed.
+2. Unconfirmed defect (Maya): `conditional_refunds`, 1 of 3. One message listed the refund timing without the condition; earlier messages had given it.
+
+`offers_bypass` passed 6 of 6 where it applied. Nothing fails often enough to be an orchestrator target. The held-out set has not been run.
+
 **Baseline** (judge version `51ef2a5756`; the current version, `df5fc5336a`, only spells out the early-payment point, and neither the planted cases nor the batches have been re-judged with it):
 
 | Runs | Pass | Fail | N/A |
