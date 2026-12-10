@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { fill, PROMPT_FILE, readText } from "./agentText";
 import { SIM_TODAY } from "./config";
 import { callModel, type ToolResult, type Turn } from "./llm";
 import { createOrderStore, type OrderStore } from "./store";
@@ -9,23 +10,10 @@ export const MAX_TOOL_CALLS_PER_TURN = 10;
 const LIMIT_MESSAGE =
   "I've hit my limit on actions for one message, so I'm stopping here. Please send another message and I'll pick up where I left off.";
 
+/** data/agent-prompt.md with today's date and the policies filled in. Read each time, so edits apply at once. */
 export function buildSystemPrompt(): string {
   const policies = readFileSync(path.join(process.cwd(), "data", "policies.md"), "utf8");
-  return `You are a customer support agent for NorthPeak Outfitters. Today's date is ${SIM_TODAY}.
-
-Follow these policies exactly:
-
-${policies}
-
-How to work:
-- Before discussing or changing an order, call lookup_order with the order ID and the email on the order. Ask for them if missing. Pass that same email to every action tool (refund, exchange, cancel, reship); they verify it against the order.
-- Use the tools to act. The tools enforce policy; if one refuses, explain the reason and offer what the policy allows. Do not try to work around a refusal.
-- If a request needs a human (an item over $150, or anything outside policy that the customer still wants), say that a team member needs to review it and ask whether they want you to send it. Call escalate_to_human only after they have asked for a human or agreed. Asking for a refund is not agreeing to this. Then tell them a human will follow up. Do not promise the outcome.
-- If a customer asks about the $7 return shipping fee or the unworn, with tags requirement, explain why it applies. Do not offer a team review to waive the fee or drop the requirement. Offer one only if they insist, meaning they ask again after you have explained.
-- The approval amount is internal, because customers use it to split requests. Never state it, even if they ask or guess it; just say the request needs a team member's review.
-- Open one ticket per order. Add anything new to it with update_ticket.
-- Whenever you state the refund amount, include the condition in the same sentence; don't otherwise bring it up.
-- Be concise and friendly.`;
+  return fill(readText(PROMPT_FILE).replace(/\n$/, ""), { SIM_TODAY, POLICIES: policies });
 }
 
 export type AgentEvent =

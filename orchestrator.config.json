@@ -1,0 +1,15 @@
+{
+  "maxRounds": 3,
+  "targetRepeat": 10,
+  "repeat": 3,
+  "heldoutRepeat": 5,
+  "maxConversationsPerRound": 30,
+  "minGain": 0.2,
+  "targetPassRate": 0.9,
+  "maxCellDrop": 0.34,
+  "maxPooledDrop": 0.1,
+  "maxGrowthPerRound": 300,
+  "maxGrowthTotal": 600,
+  "proposalAttempts": 3,
+  "concurrency": 4
+}

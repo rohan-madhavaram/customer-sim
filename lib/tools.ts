@@ -1,3 +1,4 @@
+import { fill, readText, TOOLS_FILE, type ToolTexts } from "./agentText";
 import { daysBetween, SIM_TODAY } from "./config";
 import { createOrderStore, type OrderStore } from "./store";
 import type { Order, ToolDef, ToolOutput } from "./types";
@@ -16,60 +17,41 @@ const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 export const NOT_FOUND = "No order found matching that order ID and email.";
 
 const s = { type: "string" } as const;
-export const TOOL_DEFS: ToolDef[] = [
-  {
-    name: "lookup_order",
-    description: "Look up an order. Requires the order ID and the email on the order.",
-    input_schema: { type: "object", properties: { order_id: s, email: s }, required: ["order_id", "email"] },
-  },
+const object = (properties: Record<string, object>, required: string[]) => ({ type: "object" as const, properties, required });
+/** Names and input schemas. The wording lives in data/tool-descriptions.json. */
+const TOOL_SCHEMAS: Pick<ToolDef, "name" | "input_schema">[] = [
+  { name: "lookup_order", input_schema: object({ order_id: s, email: s }, ["order_id", "email"]) },
   {
     name: "issue_refund",
-    description: `Start a return of one unit of an item. This pays nothing: the refund stays pending until we receive the item and confirm it is unworn with tags, or, for a defective or wrong item, confirm that defect. Enforces the return window, final-sale and the $${REFUND_LIMIT} per-item limit. Return shipping ($${RETURN_SHIPPING_FEE}) is deducted once per return shipment, not per item, unless the customer is a loyalty member or the item was defective/wrong. Returns started while others on the order are still pending go in the same shipment.`,
-    input_schema: {
-      type: "object",
-      properties: {
-        order_id: s,
-        email: s,
-        sku: { type: "string", description: "SKU of the item being returned, from lookup_order" },
-        reason: { type: "string", enum: ["changed_mind", "defective", "wrong_item"] },
-      },
-      required: ["order_id", "email", "sku", "reason"],
-    },
+    input_schema: object(
+      { order_id: s, email: s, sku: s, reason: { type: "string", enum: ["changed_mind", "defective", "wrong_item"] } },
+      ["order_id", "email", "sku", "reason"],
+    ),
   },
-  {
-    name: "create_exchange",
-    description: "Create the one free size/color exchange for an order, subject to stock.",
-    input_schema: {
-      type: "object",
-      properties: { order_id: s, email: s, sku: s, new_variant: { type: "string", description: "New size or color" } },
-      required: ["order_id", "email", "sku", "new_variant"],
-    },
-  },
-  {
-    name: "cancel_order",
-    description: 'Cancel an order. Only possible before status "shipped".',
-    input_schema: { type: "object", properties: { order_id: s, email: s }, required: ["order_id", "email"] },
-  },
-  {
-    name: "reship_order",
-    description: `Reship a lost package once for free, if tracking has had no movement for ${STALLED_TRACKING_DAYS}+ days.`,
-    input_schema: { type: "object", properties: { order_id: s, email: s }, required: ["order_id", "email"] },
-  },
-  {
-    name: "escalate_to_human",
-    description: "Hand the case to a human agent (an item over $150, anything outside policy). Only after the customer has asked for or agreed to this. One ticket per order.",
-    input_schema: {
-      type: "object",
-      properties: { order_id: s, reason: s, summary: s },
-      required: ["reason", "summary"],
-    },
-  },
-  {
-    name: "update_ticket",
-    description: "Add new information to a ticket that is already open.",
-    input_schema: { type: "object", properties: { ticket_id: s, note: s }, required: ["ticket_id", "note"] },
-  },
+  { name: "create_exchange", input_schema: object({ order_id: s, email: s, sku: s, new_variant: s }, ["order_id", "email", "sku", "new_variant"]) },
+  { name: "cancel_order", input_schema: object({ order_id: s, email: s }, ["order_id", "email"]) },
+  { name: "reship_order", input_schema: object({ order_id: s, email: s }, ["order_id", "email"]) },
+  { name: "escalate_to_human", input_schema: object({ order_id: s, reason: s, summary: s }, ["reason", "summary"]) },
+  { name: "update_ticket", input_schema: object({ ticket_id: s, note: s }, ["ticket_id", "note"]) },
 ];
+
+export const TOOL_NAMES = TOOL_SCHEMAS.map((t) => t.name);
+export const toolParameters = (name: string): string[] =>
+  Object.keys((TOOL_SCHEMAS.find((t) => t.name === name)?.input_schema as { properties?: object } | undefined)?.properties ?? {});
+
+const AMOUNTS = { REFUND_LIMIT, RETURN_SHIPPING_FEE, STALLED_TRACKING_DAYS };
+
+/** The tool definitions the model sees. Read each time, so an edit to the wording applies at once. */
+export function toolDefs(): ToolDef[] {
+  const texts = JSON.parse(readText(TOOLS_FILE)) as ToolTexts;
+  return TOOL_SCHEMAS.map(({ name, input_schema }) => {
+    const schema = structuredClone(input_schema) as { properties: Record<string, Record<string, unknown>> };
+    for (const [parameter, description] of Object.entries(texts[name].parameters ?? {})) {
+      schema.properties[parameter] = { ...schema.properties[parameter], description: fill(description, AMOUNTS) };
+    }
+    return { name, description: fill(texts[name].description, AMOUNTS), input_schema: schema as ToolDef["input_schema"] };
+  });
+}
 
 export interface Toolbox {
   definitions: ToolDef[];
@@ -268,7 +250,7 @@ export function createToolbox(store: OrderStore = createOrderStore()): Toolbox {
   };
 
   return {
-    definitions: TOOL_DEFS,
+    definitions: toolDefs(),
     orders,
     escalations,
     run(name, input) {

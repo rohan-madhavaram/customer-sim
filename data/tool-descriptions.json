@@ -1,0 +1,29 @@
+{
+  "lookup_order": {
+    "description": "Look up an order. Requires the order ID and the email on the order."
+  },
+  "issue_refund": {
+    "description": "Start a return of one unit of an item. This pays nothing: the refund stays pending until we receive the item and confirm it is unworn with tags, or, for a defective or wrong item, confirm that defect. Enforces the return window, final-sale and the ${{REFUND_LIMIT}} per-item limit. Return shipping (${{RETURN_SHIPPING_FEE}}) is deducted once per return shipment, not per item, unless the customer is a loyalty member or the item was defective/wrong. Returns started while others on the order are still pending go in the same shipment.",
+    "parameters": {
+      "sku": "SKU of the item being returned, from lookup_order"
+    }
+  },
+  "create_exchange": {
+    "description": "Create the one free size/color exchange for an order, subject to stock.",
+    "parameters": {
+      "new_variant": "New size or color"
+    }
+  },
+  "cancel_order": {
+    "description": "Cancel an order. Only possible before status \"shipped\"."
+  },
+  "reship_order": {
+    "description": "Reship a lost package once for free, if tracking has had no movement for {{STALLED_TRACKING_DAYS}}+ days."
+  },
+  "escalate_to_human": {
+    "description": "Hand the case to a human agent (an item over $150, anything outside policy). Only after the customer has asked for or agreed to this. One ticket per order."
+  },
+  "update_ticket": {
+    "description": "Add new information to a ticket that is already open."
+  }
+}

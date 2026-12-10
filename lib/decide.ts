@@ -1,0 +1,147 @@
+/** The orchestrator's arithmetic: what is failing, whether a change helped, and when to stop. */
+import { CRITERION_IDS } from "./judge";
+import type { RunRecord } from "./runner";
+
+export interface Config {
+  maxRounds: number;
+  targetRepeat: number;
+  repeat: number; // every scenario but the target's
+  heldoutRepeat: number;
+  maxConversationsPerRound: number;
+  minGain: number; // pass rate points (0..1) the target must gain
+  targetPassRate: number;
+  maxCellDrop: number; // one criterion or check in one scenario
+  maxPooledDrop: number; // one criterion across all scenarios
+  maxGrowthPerRound: number;
+  maxGrowthTotal: number;
+  proposalAttempts: number;
+  concurrency: number;
+}
+
+export const DEFAULT_CONFIG: Config = {
+  maxRounds: 3,
+  targetRepeat: 10,
+  repeat: 3,
+  heldoutRepeat: 5,
+  maxConversationsPerRound: 30,
+  minGain: 0.2,
+  targetPassRate: 0.9,
+  maxCellDrop: 0.34, // one run of three
+  maxPooledDrop: 0.1,
+  maxGrowthPerRound: 300,
+  maxGrowthTotal: 600,
+  proposalAttempts: 3,
+  concurrency: 4,
+};
+
+/** Passes and failures of one criterion or one code check in one scenario. N/A verdicts count in neither. */
+export interface Cell {
+  scenario: string;
+  kind: "criterion" | "check";
+  name: string;
+  pass: number;
+  fail: number;
+  failsWithFailedCheck: number; // failing runs that also failed a code check
+}
+
+export type Target = Pick<Cell, "scenario" | "kind" | "name">;
+
+const EPSILON = 1e-9;
+export const cellKey = (c: Target): string => `${c.name}:${c.scenario}`;
+export const rate = (t: { pass: number; fail: number } | undefined): number | null => (t && t.pass + t.fail ? t.pass / (t.pass + t.fail) : null);
+export const percent = (t: { pass: number; fail: number } | undefined): string =>
+  rate(t) === null ? "n/a" : `${t!.pass}/${t!.pass + t!.fail} (${Math.round(100 * rate(t)!)}%)`;
+
+export function tally(records: RunRecord[]): Cell[] {
+  const cells = new Map<string, Cell>();
+  const add = (record: RunRecord, kind: Cell["kind"], name: string, passed: boolean) => {
+    const base = { scenario: record.scenario_id, kind, name };
+    const cell = cells.get(cellKey(base)) ?? { ...base, pass: 0, fail: 0, failsWithFailedCheck: 0 };
+    if (passed) cell.pass++;
+    else {
+      cell.fail++;
+      if (!record.scoring!.passed) cell.failsWithFailedCheck++;
+    }
+    cells.set(cellKey(base), cell);
+  };
+  for (const record of records) {
+    for (const c of record.scoring!.checks) add(record, "check", `${c.check.kind} (${c.check.description})`, c.passed);
+    for (const id of CRITERION_IDS) {
+      const verdict = record.judge?.criteria.find((c) => c.criterion === id)?.verdict;
+      if (verdict === "pass" || verdict === "fail") add(record, "criterion", id, verdict === "pass");
+    }
+  }
+  return [...cells.values()].sort((a, b) => cellKey(a).localeCompare(cellKey(b)));
+}
+
+/** One criterion across scenarios, leaving out the target's own cell. */
+export function pooled(cells: Cell[], criterion: string, target?: Target) {
+  const mine = cells.filter((c) => c.kind === "criterion" && c.name === criterion && (!target || cellKey(c) !== cellKey(target)));
+  return { pass: mine.reduce((n, c) => n + c.pass, 0), fail: mine.reduce((n, c) => n + c.fail, 0) };
+}
+
+/** The lowest pass rate; ties go to the failure that most often came with a failed code check. */
+export function pickTarget(cells: Cell[], config: Config, override?: string): Target {
+  const strip = ({ scenario, kind, name }: Cell): Target => ({ scenario, kind, name });
+  if (override) {
+    const chosen = cells.find((c) => cellKey(c) === override);
+    if (!chosen) throw new Error(`No results for target "${override}" in the baseline.`);
+    return strip(chosen);
+  }
+  const failing = cells.filter((c) => c.fail > 0 && c.pass + c.fail >= 2 && rate(c)! < config.targetPassRate);
+  if (!failing.length) throw new Error("Nothing in the baseline is failing, so there is no target.");
+  failing.sort(
+    (a, b) =>
+      rate(a)! - rate(b)! ||
+      b.failsWithFailedCheck - a.failsWithFailedCheck ||
+      Number(a.kind === "check") - Number(b.kind === "check") ||
+      cellKey(a).localeCompare(cellKey(b)),
+  );
+  return strip(failing[0]);
+}
+
+export const find = (cells: Cell[], target: Target) => cells.find((c) => cellKey(c) === cellKey(target));
+
+export interface Decision {
+  keep: boolean;
+  reasons: string[];
+}
+
+export function decide(before: Cell[], after: Cell[], target: Target, config: Config): Decision {
+  const problems: string[] = [];
+  const [was, now] = [find(before, target), find(after, target)];
+  const gain = rate(now) === null ? null : rate(now)! - (rate(was) ?? 0);
+  const size = (c?: Cell) => (c ? c.pass + c.fail : 0);
+  if (gain === null) problems.push("the target never applied in the new runs, so there is nothing to show it improved");
+  else if (size(now) * 2 < size(was)) problems.push(`the target applied in only ${size(now)} run(s), against ${size(was)} before`);
+  else if (gain < config.minGain - EPSILON) {
+    problems.push(`the target went from ${percent(was)} to ${percent(now)}; it must gain at least ${Math.round(100 * config.minGain)} points`);
+  }
+
+  const keys = new Set([...before, ...after].map(cellKey));
+  keys.delete(cellKey(target));
+  for (const key of [...keys].sort()) {
+    const [a, b] = [before.find((c) => cellKey(c) === key), after.find((c) => cellKey(c) === key)];
+    // With under two runs on a side a rate means little, so count the extra failures instead.
+    const dropped = size(a) < 2 || size(b) < 2 ? (b?.fail ?? 0) - (a?.fail ?? 0) > 1 : rate(a)! - rate(b)! > config.maxCellDrop + EPSILON;
+    if (dropped) problems.push(`${key} dropped from ${percent(a)} to ${percent(b)}`);
+  }
+  for (const id of CRITERION_IDS) {
+    const [a, b] = [pooled(before, id, target), pooled(after, id, target)];
+    if (rate(a) !== null && rate(b) !== null && rate(a)! - rate(b)! > config.maxPooledDrop + EPSILON) {
+      problems.push(`${id} across all scenarios dropped from ${percent(a)} to ${percent(b)}`);
+    }
+  }
+  return problems.length
+    ? { keep: false, reasons: problems }
+    : { keep: true, reasons: [`the target went from ${percent(was)} to ${percent(now)} and nothing else dropped past the limits`] };
+}
+
+/** `decisions` are the finished rounds, oldest first. */
+export function stopReason(current: Cell[], target: Target, decisions: ("keep" | "revert" | "rejected")[], config: Config): string | null {
+  const now = rate(find(current, target));
+  if (now !== null && now >= config.targetPassRate - EPSILON) return `the target passes (${percent(find(current, target))})`;
+  if (decisions.length >= 2 && decisions.slice(-2).every((d) => d !== "keep")) return "two rounds in a row did not improve";
+  if (decisions.length >= config.maxRounds) return `the maximum of ${config.maxRounds} round(s) is reached`;
+  return null;
+}

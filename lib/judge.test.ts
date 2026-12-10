@@ -251,7 +251,7 @@ describe("calibration", () => {
 
 describe("code hash", () => {
   it("covers the listed source and mock data, and changes with their content", () => {
-    expect(SOURCE_FILES).toEqual(["lib/agent.ts", "lib/tools.ts", "lib/runner.ts", "lib/store.ts", "lib/llm.ts", "lib/inventory.ts", "lib/orders.ts", "lib/config.ts", "data/orders.json"]);
+    expect(SOURCE_FILES).toEqual(["lib/agent.ts", "lib/agentText.ts", "lib/tools.ts", "lib/runner.ts", "lib/store.ts", "lib/llm.ts", "lib/inventory.ts", "lib/orders.ts", "lib/config.ts", "data/orders.json"]);
     expect(configHashes(james).code).toBe(hashSources());
     const file = path.join(tmp(), "a.ts");
     writeFileSync(file, "const a = 1;\n");

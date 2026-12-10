@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
+import { cliFailure } from "./serviceErrors";
 import type { ToolDef } from "./types";
 
 /**
@@ -176,7 +177,7 @@ function runCli(args: string[], input: string): Promise<string> {
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (err += d));
     child.on("error", reject);
-    child.on("close", (code) => (code === 0 ? resolve(out) : reject(new Error(`claude exited ${code}: ${err || out}`))));
+    child.on("close", (code) => (code === 0 ? resolve(out) : reject(new Error(`claude exited ${code}: ${cliFailure(err, out)}`))));
     child.stdin.end(input);
   });
 }

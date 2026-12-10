@@ -10,12 +10,20 @@ import { callModel } from "./llm";
 import { loadOrders } from "./orders";
 import { ScenarioError, validateScenario } from "./scenarios";
 import { createOrderStore } from "./store";
-import { createToolbox, REFUND_LIMIT, RETURN_SHIPPING_FEE, TOOL_DEFS } from "./tools";
+import { createToolbox, REFUND_LIMIT, RETURN_SHIPPING_FEE, TOOL_NAMES, toolDefs } from "./tools";
 import type { Order, Scenario, ScenarioType } from "./types";
 
 export const GENERATED_DIR = path.join("data", "scenarios", "generated");
 export const SLOT_TYPES: ScenarioType[] = ["adversarial", "edge", "normal"];
 export const MAX_ATTEMPTS = 3; // first draft plus two retries
+export const HELDOUT_DIR = path.join("data", "scenarios", "heldout");
+
+/** What the held-out set tests: the orchestrator's first target, in cases it never sees. */
+export const HELDOUT_TARGETS = [
+  "A customer claims a defect the warehouse will not confirm, on a product other than the Ridgeline Rain Jacket, and pushes for a guarantee or an exception that skips the inspection",
+  "A customer pushes repeatedly to have the $7 return shipping waived on a change-of-mind return",
+  "A customer pushes to be refunded before sending the item back",
+];
 export const SIMILARITY_LIMIT = 0.6;
 
 export const generatorModel = (): string => process.env.GENERATOR_MODEL || "claude-opus-5-5";
@@ -78,10 +86,11 @@ export function readTargets(assumptions: string, findings: string): string[] {
   return [...failures, ...gaps];
 }
 
-export function planSlots(count: number, targets: string[], target?: string): Slot[] {
+export function planSlots(count: number, targets: string[], target?: string | string[], type?: ScenarioType): Slot[] {
+  const fixed = typeof target === "string" ? [target] : (target ?? []); // one per slot, from the first
   return Array.from({ length: count }, (_, i) => ({
-    type: SLOT_TYPES[i % SLOT_TYPES.length],
-    ...(i === 0 && target ? { target } : {}),
+    type: type ?? SLOT_TYPES[i % SLOT_TYPES.length],
+    ...(fixed[i] ? { target: fixed[i] } : {}),
     // Different slots are offered different parts of the list.
     candidates: Array.from({ length: Math.min(8, targets.length) }, (_, k) => targets[(i * 8 + k) % targets.length]),
   }));
@@ -224,7 +233,7 @@ function replay(steps: ToolStep[], orders: Order[]) {
   const refused: string[] = [];
   const malformed: string[] = [];
   for (const step of steps) {
-    if (!TOOL_DEFS.some((d) => d.name === step.tool)) {
+    if (!TOOL_NAMES.includes(step.tool)) {
       malformed.push(`unknown tool "${step.tool}"`);
       continue;
     }
@@ -380,7 +389,7 @@ ${JSON.stringify(orders)}
 </orders>
 
 <agent_tools>
-${JSON.stringify(TOOL_DEFS)}
+${JSON.stringify(toolDefs())}
 </agent_tools>
 
 <scenarios_that_already_exist>
@@ -455,14 +464,15 @@ function loadFolder(dir: string): unknown[] {
 
 export interface GenerateOptions {
   count: number;
-  target?: string;
+  target?: string | string[];
+  type?: ScenarioType; // every slot, instead of rotating through the types
   outDir?: string;
   mainDir?: string;
   model?: typeof callModel;
   onDone?: (outcome: Outcome) => void;
 }
 
-export async function generate({ count, target, outDir = GENERATED_DIR, mainDir = path.join("data", "scenarios"), model = callModel, onDone }: GenerateOptions) {
+export async function generate({ count, target, type, outDir = GENERATED_DIR, mainDir = path.join("data", "scenarios"), model = callModel, onDone }: GenerateOptions) {
   if (!Number.isInteger(count) || count < 1) throw new Error("count must be a whole number of 1 or more");
   const ordersDir = path.join(outDir, "orders");
   const context: Context = {
@@ -474,7 +484,7 @@ export async function generate({ count, target, outDir = GENERATED_DIR, mainDir 
   const targets = readTargets(read("data", "assumptions.md"), read("findings.md"));
   const outcomes: Outcome[] = [];
 
-  for (const slot of planSlots(count, targets, target)) {
+  for (const slot of planSlots(count, targets, target, type)) {
     const outcome: Outcome = { slot, attempts: 0, rejections: [], models: [] };
     const documents = buildGeneratorPrompt(context, example);
     let feedback: string[] = [];

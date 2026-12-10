@@ -9,12 +9,12 @@ import { buildSystemPrompt } from "./agent";
 import { buildCustomerPrompt } from "./customer";
 import type { RunRecord } from "./runner";
 import { hashScenarioText as shortHash } from "./scenarios";
-import { TOOL_DEFS } from "./tools";
+import { toolDefs } from "./tools";
 import type { Scenario } from "./types";
 
 export const FINGERPRINT_PARTS = ["scenario", "customer_prompt", "agent_prompt", "tools", "code", "agent_model", "customer_model"] as const;
 export const HASH_PARTS = FINGERPRINT_PARTS.slice(0, 5);
-export const SOURCE_FILES = ["lib/agent.ts", "lib/tools.ts", "lib/runner.ts", "lib/store.ts", "lib/llm.ts", "lib/inventory.ts", "lib/orders.ts", "lib/config.ts", "data/orders.json"];
+export const SOURCE_FILES = ["lib/agent.ts", "lib/agentText.ts", "lib/tools.ts", "lib/runner.ts", "lib/store.ts", "lib/llm.ts", "lib/inventory.ts", "lib/orders.ts", "lib/config.ts", "data/orders.json"];
 export type FingerprintPart = (typeof FINGERPRINT_PARTS)[number];
 /** null = not recorded. */
 export type Fingerprint = Record<FingerprintPart, string | null>;
@@ -35,7 +35,7 @@ export function configHashes(scenario: Scenario) {
     scenario: scenario.file_hash ?? null,
     customer_prompt: shortHash(buildCustomerPrompt(scenario)),
     agent_prompt: shortHash(buildSystemPrompt()), // includes policies.md and SIM_TODAY
-    tools: shortHash(JSON.stringify(TOOL_DEFS)),
+    tools: shortHash(JSON.stringify(toolDefs())),
     code: hashSources(),
   };
 }

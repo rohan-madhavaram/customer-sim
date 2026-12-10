@@ -11,10 +11,11 @@ export interface JudgeDirOptions {
   concurrency?: number;
   model?: typeof callModel; // injectable for tests
   onDone?: (run: SavedRun, error?: string) => void;
+  stopOn?: (error: string) => boolean; // stop starting new calls, e.g. once a usage limit is hit
 }
 
 export async function judgeDir(dir: string, scenarios: Scenario[], options: JudgeDirOptions = {}) {
-  const { force = false, concurrency = 2, model, onDone } = options;
+  const { force = false, concurrency = 2, model, onDone, stopOn } = options;
   if (!Number.isInteger(concurrency) || concurrency < 1) throw new Error("concurrency must be a whole number of 1 or more");
   const { runs, skipped } = readRecords(dir, scenarios);
   const provider = getProvider();
@@ -40,8 +41,9 @@ export async function judgeDir(dir: string, scenarios: Scenario[], options: Judg
   const errors: string[] = [];
   let next = 0;
   let judged = 0;
+  let stopped = false;
   const worker = async () => {
-    while (next < queue.length) {
+    while (!stopped && next < queue.length) {
       const run = queue[next++];
       try {
         const scenario = scenarios.find((s) => s.id === run.record.scenario_id)!;
@@ -53,6 +55,7 @@ export async function judgeDir(dir: string, scenarios: Scenario[], options: Judg
         const message = e instanceof Error ? e.message : String(e);
         errors.push(`${run.file}: ${message}`);
         onDone?.(run, message);
+        stopped ||= stopOn?.(message) ?? false;
       }
     }
   };

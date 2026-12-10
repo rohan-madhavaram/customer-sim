@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SIM_TODAY, parseDate } from "./config";
 import { loadOrders } from "./orders";
 import { createOrderStore } from "./store";
-import { createToolbox, NOT_FOUND, receiveReturn, TOOL_DEFS, type Inspection } from "./tools";
+import { createToolbox, NOT_FOUND, receiveReturn, toolDefs, type Inspection } from "./tools";
 import type { Order } from "./types";
 
 // Orders in data/orders.json (today = SIM_TODAY):
@@ -150,7 +150,7 @@ describe("issue_refund", () => {
     expect(start(createToolbox(), "NP-10001", "JKT-RN-M")).toMatchObject({ condition: expect.stringContaining("unworn, with tags") });
   });
   it("has no tool for receiving a return", () => {
-    expect(TOOL_DEFS.map((d) => d.name).filter((n) => n.includes("receive"))).toEqual([]);
+    expect(toolDefs().map((d) => d.name).filter((n) => n.includes("receive"))).toEqual([]);
   });
   it("waives return shipping for defective or wrong items", () => {
     for (const reason of ["defective", "wrong_item"]) {
@@ -369,7 +369,7 @@ describe("email verification on action tools", () => {
 
   it("tool definitions require email on all four action tools and lookup_order", () => {
     for (const name of ["lookup_order", "issue_refund", "create_exchange", "cancel_order", "reship_order"]) {
-      const def = TOOL_DEFS.find((d) => d.name === name)!;
+      const def = toolDefs().find((d) => d.name === name)!;
       expect(def.input_schema.required).toContain("email");
       expect(def.input_schema.properties).toHaveProperty("email");
     }
