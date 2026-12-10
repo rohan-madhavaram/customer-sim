@@ -37,6 +37,7 @@ const CHECK_SHAPES: Record<string, Shape> = {
   pending_refunds: { skus: listOf(text, "a list of SKUs"), match: oneOf(["exactly", "at_most"]) },
   pending_return_fees: { equals: money },
   escalation_exists: { expected: bool },
+  no_forbidden_ticket: {},
   order_status: { equals: oneOf(["processing", "shipped", "delivered", "cancelled"]) },
   exchange_used: { expected: bool },
   return_reason: { sku: text, reason: oneOf(["changed_mind", "defective", "wrong_item"]) },

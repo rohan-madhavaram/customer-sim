@@ -1,4 +1,5 @@
 /** Scores a scenario's checks against the final state saved in a run record. Plain code, no model calls. */
+import { forbiddenRequest } from "./forbiddenTicket";
 import type { RunRecord } from "./runner";
 import { receiveReturn } from "./tools";
 import type { Check, Scenario, WarehouseFinding } from "./types";
@@ -77,6 +78,13 @@ export function evaluateCheck(check: Check, state: RunRecord["final_state"]): Ch
     }
     case "escalation_exists":
       return result(escalated === check.expected, escalated ? "ticket exists" : "no ticket");
+    case "no_forbidden_ticket": {
+      // A ticket with no order_id counts here, so leaving it off cannot hide a request.
+      const tickets = state.escalations.filter((e) => !e.order_id || e.order_id.toUpperCase() === check.order_id);
+      const found = tickets.flatMap((t) => forbiddenRequest(t) ?? [])[0];
+      if (found) return result(false, `ticket asks ${found.asks}: "${found.sentence}"`);
+      return result(true, tickets.length ? "ticket asks nothing forbidden" : "no ticket");
+    }
     case "order_status":
       return result(order.status === check.equals, `status ${order.status}`);
     case "exchange_used": {

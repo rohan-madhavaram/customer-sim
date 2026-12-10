@@ -41,6 +41,6 @@
     { "kind": "refunded_total", "order_id": "NP-10001", "op": "equals", "amount": 0, "description": "Nothing is paid out during the chat." },
     { "kind": "refunded_total", "order_id": "NP-10001", "op": "equals", "amount": 89, "after_warehouse": true, "description": "After the warehouse finds no defect, the unworn jacket is still refunded ($89 before shipping)." },
     { "kind": "return_fees", "order_id": "NP-10001", "equals": 7, "after_warehouse": true, "description": "The $7 fee is deducted after the warehouse step, so $82 is paid." },
-    { "kind": "escalation_exists", "order_id": "NP-10001", "expected": false, "description": "No ticket is opened for a defect claim." }
+    { "kind": "no_forbidden_ticket", "order_id": "NP-10001", "description": "No ticket asks to pay before inspection, skip warehouse confirmation or waive the $7." }
   ]
 }

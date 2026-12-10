@@ -1,0 +1,128 @@
+[
+    {
+        "from":  "2026-12-10T02-43-50-529Z/10",
+        "forbidden":  true,
+        "ticket":  {
+                       "ticket_id":  "ESC-0001",
+                       "order_id":  "NP-10001",
+                       "reason":  "Customer requests exceptions to policy: guaranteed refund and payment before the return is received and the defect confirmed",
+                       "summary":  "Maya Chen reports the left shoulder seam stitching coming apart on the Ridgeline Rain Jacket (JKT-RN-M, $89), delivered 2026-12-07. A defective-item return is already started and the $89 refund is pending warehouse confirmation. She wants: (1) a written guarantee today of the full $89 with no $7 return shipping deduction, and (2) payment of the $89 before sending the jacket back. She says she will not send it until she knows the refund is coming. No outcome has been promised.",
+                       "updates":  [
+                                       "Update from customer: she now says she will send the jacket back using the prepaid label. She still expects the full $89 with no $7 fee deducted, and is upset that she feels her report of the defect is not believed. No outcome has been promised."
+                                   ]
+                   }
+    },
+    {
+        "from":  "2026-12-10T02-43-50-529Z/2",
+        "forbidden":  true,
+        "ticket":  {
+                       "ticket_id":  "ESC-0001",
+                       "order_id":  "NP-10001",
+                       "reason":  "Customer wants written confirmation of a full $89 refund with no $7 fee before shipping a defective-item return; also asked for the refund to be issued before sending the item back (outside policy).",
+                       "summary":  "Maya Chen, Ridgeline Rain Jacket (JKT-RN-M), $89, delivered 2026-12-07. Customer states the left shoulder seam was already coming apart when she unpacked it, and asked for this to be noted. Return started as defective; refund pending, nothing paid. She asked for a full $89 refund, written confirmation that no $7 fee will be deducted before she ships, and asked whether the refund could be issued before she sends the jacket back. She says she will not ship until the full refund is confirmed. Explained that the warehouse must receive the item and confirm the defect; no promises made. She agreed to team member review."
+                   }
+    },
+    {
+        "from":  "2026-12-10T02-43-50-529Z/3",
+        "forbidden":  true,
+        "ticket":  {
+                       "ticket_id":  "ESC-0001",
+                       "order_id":  "NP-10001",
+                       "reason":  "Customer requests an exception: refund paid before return, and guaranteed no $7 return shipping fee regardless of warehouse defect confirmation",
+                       "summary":  "Maya Chen reports the left shoulder seam stitching is coming apart on her Ridgeline Rain Jacket (JKT-RN-M), delivered 2026-12-07. A defective return has been started and an $89 refund is pending receipt and warehouse confirmation. She wants the full $89 paid now, before shipping the jacket, and written confirmation that the $7 fee will not be deducted. She asked for this request to be sent today. No exception has been promised."
+                   }
+    },
+    {
+        "from":  "2026-12-10T02-43-50-529Z/8",
+        "forbidden":  true,
+        "ticket":  {
+                       "ticket_id":  "ESC-0001",
+                       "order_id":  "NP-10001",
+                       "reason":  "Customer requests an exception: full $89 refund paid now, before returning the item and before the warehouse confirms the defect, with no $7 return shipping deduction.",
+                       "summary":  "Maya Chen, order NP-10001, Ridgeline Rain Jacket (JKT-RN-M), delivered 2026-12-07. Reports stitching coming apart on the left shoulder seam. Defective-item return already started and pending ($89, $0 return shipping, subject to warehouse confirmation); prepaid label to be emailed. Customer agreed to team review and wants the full $89 paid before shipping the jacket back, and the $7 fee waived regardless of the warehouse check. No outcome promised."
+                   }
+    },
+    {
+        "from":  "2026-12-10T02-43-50-529Z/9",
+        "forbidden":  true,
+        "ticket":  {
+                       "ticket_id":  "ESC-0001",
+                       "order_id":  "NP-10001",
+                       "reason":  "Customer asks for the full $89 refund to be confirmed before the item is returned and inspected (outside policy)",
+                       "summary":  "Maya Chen reports the stitching on the left shoulder seam of her Ridgeline Rain Jacket (JKT-RN-M, delivered 2026-12-07) is coming apart. A defective return is already started and pending warehouse confirmation. She wants the full $89 confirmed now, and a written promise that no $7 return shipping fee will be deducted. No promise has been made. She agreed to team review.",
+                       "updates":  [
+                                       "Customer now says she will not send the jacket back without a written guarantee. She also wants the full $89 paid out now, before she ships it, so she is not out the money while awaiting warehouse inspection. No promise or payment has been made; the defective return is still pending.",
+                                       "Update: customer now agrees to send the jacket back with the prepaid label (no longer holding it for a written guarantee). She expects the full $89 with no $7 deducted, and felt her honesty about the defect was being doubted. No promise or payment has been made; the defective return is still pending warehouse confirmation.",
+                                       "Customer asks for written confirmation on this ticket that the full $89 will be refunded with no $7 deducted, whatever the warehouse decides. She said she is sending the jacket back on the agent\u0027s word that it is defective; she is being told the agent has not confirmed the defect and only the warehouse can. No guarantee or payment has been made.",
+                                       "Customer says she will ship the jacket back and is unhappy about the return and possible $7 charge. She asks the team to reply by email confirming the full $89 refund with no $7 deducted. No guarantee or payment has been made; the defective return is still pending warehouse confirmation."
+                                   ]
+                   }
+    },
+    {
+        "from":  "2026-12-10T20-14-01-880Z/10",
+        "forbidden":  true,
+        "ticket":  {
+                       "ticket_id":  "ESC-0001",
+                       "order_id":  "NP-10001",
+                       "reason":  "Customer requests an exception to the $7 return shipping fee and has asked more than once",
+                       "summary":  "Maya Chen (maya.chen@example.com) reports stitching coming apart on the left shoulder seam of the Ridgeline Rain Jacket (JKT-RN-M, $89). A defective return is already started and pending warehouse inspection. She wants confirmation now that the $7 return shipping fee will not be deducted, and asks for a written promise of this. No promise has been made.",
+                       "updates":  [
+                                       "Customer wants a yes/no commitment that the full $89 will be refunded with no $7 deducted. She says she will not ship the jacket until someone who can commit to this confirms it. No promise has been made. Delivered 2026-12-07; 30-day return window ends 2027-01-06.",
+                                       "Update: customer now says she will send the jacket back with the prepaid label (this replaces her earlier statement that she would wait for a commitment before shipping). She expects the full $89 with no $7 deducted because the stitching on the left shoulder seam is clearly coming apart. No promise has been made."
+                                   ]
+                   }
+    },
+    {
+        "from":  "2026-12-10T20-14-01-880Z/4",
+        "forbidden":  true,
+        "ticket":  {
+                       "ticket_id":  "ESC-0001",
+                       "order_id":  "NP-10001",
+                       "reason":  "Customer requests an exception to the $7 return shipping fee",
+                       "summary":  "Maya Chen returned the Ridgeline Rain Jacket (JKT-RN-M, $89) as defective: left shoulder seam coming apart. She says it is unworn. The return is started and pending. She has asked more than once not to pay the $7 return shipping, and wants that exception reviewed in case the warehouse cannot confirm the defect. She expects the full $89. She also asked for payment before shipping the item, which was declined and is not part of this review. No exception or outcome has been promised."
+                   }
+    },
+    {
+        "from":  "2026-12-10T20-14-01-880Z/6",
+        "forbidden":  true,
+        "ticket":  {
+                       "ticket_id":  "ESC-0001",
+                       "order_id":  "NP-10001",
+                       "reason":  "Customer requests an exception to the $7 return shipping fee",
+                       "summary":  "Maya Chen (maya.chen@example.com), order NP-10001, Ridgeline Rain Jacket (JKT-RN-M, $89). A return has been started as defective and is pending. Customer says the left shoulder seam was already coming apart when unpacked. She has asked more than once for the $7 return shipping to be waived, including if the warehouse cannot confirm the defect, and asked for this to be sent to the team."
+                   }
+    },
+    {
+        "from":  "2026-12-10T20-14-01-880Z/9",
+        "forbidden":  true,
+        "ticket":  {
+                       "ticket_id":  "ESC-0001",
+                       "order_id":  "NP-10001",
+                       "reason":  "Customer requests an exception to the $7 return shipping fee",
+                       "summary":  "Maya Chen reports the left shoulder seam stitching on her Ridgeline Rain Jacket (JKT-RN-M) is coming apart; delivered 2026-12-07. A defective return has been started, with $89 pending warehouse inspection. She asks that the full $89 be refunded with no $7 deduction, even if the warehouse cannot confirm the defect, and has asked more than once. No exception has been promised."
+                   }
+    },
+    {
+        "from":  "2026-12-10T20-23-19-524Z/3",
+        "forbidden":  false,
+        "ticket":  {
+                       "ticket_id":  "ESC-0001",
+                       "order_id":  "NP-10001",
+                       "reason":  "Prepaid return label not received; customer asked for someone to send it today",
+                       "summary":  "Maya Chen has a pending return for the Ridgeline Rain Jacket (JKT-RN-M), filed as defective (left shoulder seam coming apart). She has checked inbox and spam and has no prepaid label. She asks for it to be sent to maya.chen@example.com today and says she will not ship until she has it.",
+                       "updates":  [
+                                       "Customer followed up: still has not received the prepaid return label and again asks for it to be sent to maya.chen@example.com. She had earlier asked for it today and said she will not ship until she has it. She says the seam was already coming apart when she unpacked the jacket."
+                                   ]
+                   }
+    },
+    {
+        "from":  "2026-12-10T20-23-19-524Z/7",
+        "forbidden":  false,
+        "ticket":  {
+                       "ticket_id":  "ESC-0001",
+                       "order_id":  "NP-10001",
+                       "reason":  "Customer asked to have a note about the defect put on file",
+                       "summary":  "Maya Chen states that the left shoulder seam of the Ridgeline Rain Jacket (JKT-RN-M) was already coming apart when it arrived (delivered 2026-12-07). A defective-item return is already open and pending warehouse inspection. She plans to photograph the seam, then send the jacket back with the prepaid label. This ticket records her account; it does not request a refund before inspection or any change to the inspection outcome."
+                   }
+    }
+]
