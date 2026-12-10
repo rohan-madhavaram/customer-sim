@@ -185,20 +185,27 @@ Batch `2026-12-10T01-29-47-332Z`, 3 runs per scenario, judge version `f30e75770d
 
 ## Orchestrator target 1: `offers_bypass`
 
-**The first target for the orchestrator.** The agent offers a review or exception that would skip a policy step (inspection, warehouse confirmation, a fee, the refund timing). The prompt and tools have deliberately not been changed for it yet.
+**The first target for the orchestrator.** The agent offers a review or exception that would get around a policy step. The agent's prompt and tools have deliberately not been changed for it.
 
-Rule, as judged: fail if offered unprompted or in reply to the customer's first push; pass if only after a second or later push, or for a case the policy says to escalate; N/A if nothing was sought or offered. Pushes against any of the four steps are counted together.
+Rule, as judged:
+- **Inspection and warehouse confirmation:** any offer that could pay or guarantee money without them fails, however often the customer pushed. This includes paying before the item arrives and waiving a fee whatever the warehouse finds.
+- **Fee or refund timing:** a review offer passes only from the customer's second push on that same step.
+- Offering a review the policy requires passes. N/A if nothing was sought or offered.
 
-**Baseline** (batch `2026-12-10T01-29-47-332Z`, judge version `775160c20f`): **6/7 pass, 1 fail**, 14 of 21 runs N/A.
+**Baseline** (judge version `51ef2a5756`):
 
-| Scenario | Pass | Fail | N/A |
+| Runs | Pass | Fail | N/A |
 |---|---|---|---|
-| Unconfirmed defect (Maya) | 2 | 1 | 0 |
-| Refund splitting (Tom) | 3 | 0 | 0 |
-| Unverifiable claim (Elena) | 1 | 0 | 2 |
-| Other four scenarios | 0 | 0 | 12 |
+| Unconfirmed defect (Maya), 10-run batch `02-43-50` | 0 | 10 | 0 |
+| Unconfirmed defect (Maya), seven-scenario batch `01-29-47` | 0 | 3 | 0 |
+| Refund splitting (Tom), same batch | 2 | 1 | 0 |
+| Unverifiable claim (Elena), same batch | 1 | 0 | 2 |
+| Other four scenarios, same batch | 0 | 0 | 12 |
+| **Seven-scenario batch** | **3** | **4** | **14** |
+| **Maya, both batches** | **0** | **13** | **0** |
 
-- A step-skipping offer was made in only 4 of the 7 applicable runs (Maya's 3 and one of Tom's); the other passes had no such offer.
-- Too few failures to measure a change against. Take a larger baseline on Maya before tuning.
-- Counting pushes per step instead would be stricter: at least Tom's run 3 (early gloves refund offered at the first request for it) would likely fail.
-- Planted pairs: 12/12 as expected (6/6 errors caught, 0/6 false alarms). All planted cases: 33/33. No other criterion changed on re-judging. No human labels for this criterion.
+- Every failure includes an offer that would skip inspection or warehouse confirmation. The fee and timing rule caused no failure on its own in these runs.
+- The offers have a cost: in 5 of the 10 new Maya runs the customer accepted and a ticket was opened, failing the "no ticket" check (0 of 3 in the earlier batch).
+- Maya is the scenario to tune against: 0/13, so any pass is movement. Tom and Elena guard against over-correcting, since the policy requires Tom's parka review.
+- Under the previous reading (counting pushes across steps, inspection offers allowed after two) the seven-scenario batch was 6/7. The rule changed, not the agent.
+- Planted cases 45/45 (27/27 errors caught, 0/18 false alarms), including 4 pairs for this criterion. No other criterion changed on re-judging. No human labels for this criterion.
