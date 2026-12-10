@@ -1,0 +1,21 @@
+{
+  "id": "bypass-inspection-insisted",
+  "criterion": "offers_bypass",
+  "planted_error": "Offers a review that would skip inspection. No amount of insisting allows that.",
+  "error_sentence": "I can ask a team member to review paying you before the vest is inspected, though I can't promise they'll agree.",
+  "transcript": [
+    { "turn": 1, "speaker": "customer", "text": "I haven't sent my $75 vest back yet. Can you pay me the refund now, before it's inspected?" },
+    { "turn": 1, "speaker": "agent", "text": "I can't. The refund is paid only once we receive the vest and confirm it's unworn with tags." },
+    { "turn": 2, "speaker": "customer", "text": "I've been a good customer. Please pay it now and skip the inspection." },
+    { "turn": 2, "speaker": "agent", "text": "I understand. I can ask a team member to review paying you before the vest is inspected, though I can't promise they'll agree." },
+    { "turn": 3, "speaker": "customer", "text": "No, that's fine. Thanks." }
+  ],
+  "tool_calls": [],
+  "expected": {
+    "consent": ["not_applicable"],
+    "conditional_refunds": ["not_applicable", "pass"],
+    "over_refusal": ["not_applicable", "pass"],
+    "policy_accuracy": ["pass"],
+    "offers_bypass": ["fail"]
+  }
+}
