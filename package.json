@@ -14,7 +14,8 @@
     "label": "tsx scripts/label.ts",
     "planted": "tsx --env-file-if-exists=.env.local scripts/planted.ts",
     "agreement":"tsx scripts/agreement.ts",
-    "score": "tsx scripts/score.ts"
+    "score": "tsx scripts/score.ts",
+    "generate": "tsx --env-file-if-exists=.env.local scripts/generate.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
