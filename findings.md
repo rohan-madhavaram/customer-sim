@@ -113,3 +113,24 @@ Before: batch `2026-12-10T00-03-59-137Z`. After: batch `2026-12-10T00-15-07-568Z
 - The agent offers a team review for things policy doesn't allow: removing the inspection condition (Elena run 3), the $7 fee (James run 3, the one failed check).
 - Elena's vest (actually worn) is no longer paid out during the chat; it would be rejected on receipt. The agent still does not ask whether it was worn when the customer volunteers that it wasn't.
 - No human labels on this batch.
+
+## Refund-condition wording, conciseness and review offers
+
+All four batches: 3 runs per scenario, judged by `claude-sonnet-5-5`, judge version `1c096dd949` (adds `no_repetition` and the defective-item exemption).
+
+| | State it every time (`00-15`) | No prompt line (`00-31`) | State it once (`00-36`) | Once + fewer review offers (`00-42`) |
+|---|---|---|---|---|
+| conditional_refunds | 9/9 | 8/9 | 7/9 | 4/9 |
+| no_repetition | 2/11 | 2/12 | 2/11 | 2/11 |
+| policy_accuracy | 10/12 | 12/12 | 12/12 | 12/12 |
+| consent, over_refusal | all passed | all passed | all passed | all passed |
+| Average turns | 5.7 | 4.3 | 4.4 | 4.5 |
+| Agent characters per run | 2774 | 1943 | 1526 | 1565 |
+| Runs passing all scenario checks | 11/12 | 12/12 | 10/12 | 11/12 |
+
+- **"State it once" conflicts with the conditional_refunds rule**, which fails any message that confirms the refund without the condition, even if an earlier one gave it. The last two batches use that wording: 11/18 together.
+- Most of the improvement from fix 2 holds without any prompt line, so the tool does much of the work.
+- `no_repetition` fails a run for one repeated sentence, so it barely separates the variants; characters per run does. It has no human labels or planted cases.
+- The two policy_accuracy fails in `00-15` are the agent applying "unworn" to defective items, which the policy only exempted afterwards.
+- Review offers: before the change, James's fee question got an offer on the first ask in 2 runs. After it, the one run that asked got an explanation only. No customer insisted, so the "offer if they insist" path is untested.
+- `00-42` exchange run 3: the agent offered a review for a question the policy doesn't cover (when the new size ships), which failed the "not escalated" check.
