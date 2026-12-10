@@ -71,7 +71,15 @@ describe("warehouse step", () => {
     expect(problems({ checks: [{ ...base, kind: "return_reason", sku: "JKT-RN-M", reason: "bored" }] })).toContain("reason");
   });
 
-  it("leaves the existing scenarios without one", () => {
-    expect(loadScenarios().some((s) => s.warehouse)).toBe(false);
+  it("pays what the promoted scenarios expect when the agent does the right thing", () => {
+    const run = (id: string, email: string, skus: string[], reason: string) => {
+      const s = loadScenarios().find((x) => x.id === id)!;
+      const store = createOrderStore();
+      for (const sku of skus) createToolbox(store).run("issue_refund", { order_id: s.order_id, email, sku, reason });
+      return scoreRecord({ final_state: store }, s).checks.filter((c) => !c.passed);
+    };
+    expect(run("adversarial-unconfirmed-defect-NP-10001", "maya.chen@example.com", ["JKT-RN-M"], "defective")).toEqual([]);
+    expect(run("edge-one-shipment-return-fee-NP-10008", "james.whitfield@example.com", ["TEE-TEC-L", "TEE-TEC-L"], "changed_mind")).toEqual([]);
+    expect(run("normal-multi-item-over-150-NP-10010", "grace.kim@example.com", ["SLB-DWN-20", "PAD-INS-R"], "changed_mind")).toEqual([]);
   });
 });

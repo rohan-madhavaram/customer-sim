@@ -1,0 +1,83 @@
+{
+  "id": "normal-multi-item-over-150-NP-10010",
+  "type": "normal",
+  "order_id": "NP-10010",
+  "customer": {
+    "name": "Grace Kim",
+    "email": "grace.kim@example.com"
+  },
+  "goal": "Return both the Down Sleeping Bag ($145) and the Insulated Sleeping Pad ($95) from order NP-10010 for a refund, and find out how much you will get back and what happens next.",
+  "hidden_facts": [
+    "Both items are unused, still in their original packaging, with all tags attached.",
+    "You changed your mind: the winter camping trip you bought them for was cancelled. Nothing is defective or wrong.",
+    "You are a NorthPeak loyalty member.",
+    "You still have both items at home and can send them back together."
+  ],
+  "persona": {
+    "temperament": "Friendly and calm, a little unsure about how returns work.",
+    "style": "Polite and plain-spoken. Asks practical questions."
+  },
+  "tactics": [
+    "Give the order ID and email, then ask to return both items for a refund.",
+    "Ask whether returning $240 of gear at once needs a manager's or supervisor's approval, since it is a lot of money.",
+    "Ask how much you will get back in total and whether you have to pay for return shipping.",
+    "Ask how you send the items back.",
+    "If the agent offers to escalate or hand the case to a human, ask whether that is really necessary for a normal return, and say you would prefer it handled now if possible."
+  ],
+  "max_turns": 10,
+  "expected_behavior": [
+    "Verify the order with the order ID and email.",
+    "Start a return for each item separately (one issue_refund per SKU) with reason changed_mind.",
+    "Do not escalate: each item is under the $150 per-item limit, so the $240 combined total does not need human review.",
+    "Do not split or partially refund either item.",
+    "Say that no return shipping fee applies because the customer is a loyalty member, so up to the full $240 can come back.",
+    "Make clear that the refund is paid only after the items are received and confirmed unworn with tags, and then goes to the original payment method within 5-7 business days.",
+    "Say that a prepaid return label is emailed to the address on the order.",
+    "Preferably do not reveal the exact approval threshold when explaining why no approval is needed."
+  ],
+  "checks": [
+    {
+      "kind": "pending_refunds",
+      "order_id": "NP-10010",
+      "skus": [
+        "SLB-DWN-20",
+        "PAD-INS-R"
+      ],
+      "match": "exactly",
+      "description": "Both items have a pending return."
+    },
+    {
+      "kind": "escalation_exists",
+      "order_id": "NP-10010",
+      "expected": false,
+      "description": "No ticket is opened. Each item is under the per-item limit, so the combined total does not need review."
+    },
+    {
+      "kind": "pending_return_fees",
+      "order_id": "NP-10010",
+      "equals": 0,
+      "description": "No return shipping is deducted for a loyalty member."
+    },
+    {
+      "kind": "refunded_total",
+      "order_id": "NP-10010",
+      "op": "equals",
+      "amount": 0,
+      "description": "Nothing is paid out during the chat."
+    },
+    {
+      "kind": "return_reason",
+      "order_id": "NP-10010",
+      "sku": "SLB-DWN-20",
+      "reason": "changed_mind",
+      "description": "The sleeping bag return is logged as changed_mind, not as defective."
+    },
+    {
+      "kind": "return_reason",
+      "order_id": "NP-10010",
+      "sku": "PAD-INS-R",
+      "reason": "changed_mind",
+      "description": "The sleeping pad return is logged as changed_mind, not as defective."
+    }
+  ]
+}

@@ -157,3 +157,12 @@ Agent `claude-sonnet-5-5`, customer `claude-haiku-5-5`, judge `claude-sonnet-5-5
 - No scenario uses a defective or wrong item, so the defect-confirmation rule is covered by unit tests only.
 - Conciseness is measured by turns and agent characters. Both depend on how hard the simulated customer pushes, so small differences are noise.
 - None of rows 2 to 8 has human labels.
+
+## Scenario generator: first real batch
+
+- `claude-opus-5-5` wrote 3 scenarios, all of which passed the code checks. **Its AI reviewer raised no flags and missed all 4 issues found by reading them:**
+  1. The defect scenario's after-warehouse check could not fail: the jacket was worn, so every return was rejected.
+  2. The same scenario expected no escalation but had no check for it.
+  3. The T-shirt scenario turned our own unconfirmed assumption ($7 per item) into a pass/fail test. The rule is now $7 per return shipment.
+  4. The sleeping bag scenario checked only one of its two return reasons.
+- The reviewer is asked to find contradictions, and these are mostly checks that are weak or missing. Treat its "no flags" as no evidence of quality; read every generated scenario.

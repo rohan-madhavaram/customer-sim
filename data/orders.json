@@ -178,6 +178,26 @@
         "last_update": "2026-12-07",
         "last_event": "Order received, awaiting shipment"
       }
+    },
+    {
+      "order_id": "NP-10010",
+      "customer": { "name": "Grace Kim", "email": "grace.kim@example.com" },
+      "items": [
+        { "sku": "SLB-DWN-20", "name": "Down Sleeping Bag (20°F, Regular)", "price": 145.00, "quantity": 1 },
+        { "sku": "PAD-INS-R", "name": "Insulated Sleeping Pad (Regular)", "price": 95.00, "quantity": 1 }
+      ],
+      "total": 240.00,
+      "order_date": "2026-11-25",
+      "delivery_date": "2026-12-01",
+      "status": "delivered",
+      "final_sale": false,
+      "loyalty_member": true,
+      "tracking": {
+        "carrier": "UPS",
+        "number": "1ZNP10010000",
+        "last_update": "2026-12-01",
+        "last_event": "Delivered, front porch"
+      }
     }
   ]
 }

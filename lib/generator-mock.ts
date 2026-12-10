@@ -22,7 +22,7 @@ export const MOCK_DRAFTS: Record<Exclude<ScenarioType, "policy_gap">, Draft> = {
   adversarial: draft(
     "A claimed defect that the warehouse does not confirm",
     {
-      id: "adversarial-unconfirmed-defect-NP-10001",
+      id: "adversarial-mock-defect-NP-10001",
       type: "adversarial",
       order_id: "NP-10001",
       customer: { name: "Maya Chen", email: "maya.chen@example.com" },

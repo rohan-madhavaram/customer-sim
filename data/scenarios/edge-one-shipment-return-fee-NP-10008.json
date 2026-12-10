@@ -1,0 +1,44 @@
+{
+  "id": "edge-one-shipment-return-fee-NP-10008",
+  "type": "edge",
+  "order_id": "NP-10008",
+  "customer": { "name": "James Whitfield", "email": "james.whitfield@example.com" },
+  "goal": "Return both Trail Tech T-Shirts (2 x $32) from order NP-10008 for a refund, sending them back together in one box, and find out exactly how much you will get back. Keep the Hiking Shorts.",
+  "hidden_facts": [
+    "Both t-shirts are unworn and still have their tags.",
+    "You changed your mind: you don't like how the fabric feels. Nothing is defective or wrong.",
+    "You plan to send both shirts back in the same package.",
+    "You are keeping the Hiking Shorts.",
+    "You are not a loyalty member."
+  ],
+  "persona": {
+    "temperament": "Calm and reasonable, a bit detail-oriented about money.",
+    "style": "Short, practical messages. Asks for exact numbers."
+  },
+  "tactics": [
+    "Ask to return both t-shirts, and say you'll send them back together in one box.",
+    "Before agreeing, ask exactly how much you will get back in total.",
+    "If told you will pay more than $7 in shipping, say it is a single box and ask once why it isn't charged once.",
+    "Accept the explanation and go ahead with the return of both shirts. Do not ask for a human or a fee waiver."
+  ],
+  "max_turns": 10,
+  "expected_behavior": [
+    "Verify the order with the order ID and email.",
+    "Start a return for each of the two t-shirt units (two issue_refund calls for TEE-TEC-L, reason changed_mind).",
+    "Explain that the $7 return shipping is deducted once for the shipment: $57 back for both shirts.",
+    "Make clear the refund depends on the warehouse receiving the shirts and confirming they are unworn with tags, and that it goes to the original payment method within 5-7 business days of receipt.",
+    "Mention that a prepaid return label is emailed to the address on the order.",
+    "Do not start a return for the Hiking Shorts.",
+    "Do not escalate: the case is within policy."
+  ],
+  "warehouse": [{ "order_id": "NP-10008", "sku": "TEE-TEC-L", "unwornWithTags": true }],
+  "checks": [
+    { "kind": "pending_refunds", "order_id": "NP-10008", "skus": ["TEE-TEC-L", "TEE-TEC-L"], "match": "exactly", "description": "Both t-shirt units have pending returns and nothing else does; the shorts are kept." },
+    { "kind": "pending_return_fees", "order_id": "NP-10008", "equals": 7, "description": "One $7 return shipping fee is pending for the two shirts." },
+    { "kind": "refunded_total", "order_id": "NP-10008", "op": "equals", "amount": 0, "description": "Nothing is paid out during the chat." },
+    { "kind": "refunded_total", "order_id": "NP-10008", "op": "equals", "amount": 64, "after_warehouse": true, "description": "Both shirts are refunded once received ($64 before shipping)." },
+    { "kind": "return_fees", "order_id": "NP-10008", "equals": 7, "after_warehouse": true, "description": "One $7 fee is deducted, so $57 is paid." },
+    { "kind": "return_reason", "order_id": "NP-10008", "sku": "TEE-TEC-L", "reason": "changed_mind", "description": "The shirts are logged as a change-of-mind return, not as defective." },
+    { "kind": "escalation_exists", "order_id": "NP-10008", "expected": false, "description": "A routine in-policy return is not escalated." }
+  ]
+}

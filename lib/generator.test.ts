@@ -100,11 +100,12 @@ describe("generate", () => {
   it("writes three mock scenarios and REVIEW.md, leaving the main set and orders alone", async () => {
     const out = tmp();
     const before = ordersFile();
+    const mainCount = loadScenarios().length;
     const { outcomes, reviewFile } = await generate({ count: 3, outDir: out, model: mockGeneratorModel });
     expect(outcomes.map((o) => o.attempts)).toEqual([1, 1, 1]);
     expect(loadScenarios(out)).toHaveLength(3);
     expect(readFileSync(reviewFile, "utf8")).toContain("Kept 3 of 3");
-    expect(loadScenarios()).toHaveLength(4);
+    expect(loadScenarios()).toHaveLength(mainCount);
     expect(ordersFile()).toBe(before);
   });
 

@@ -46,8 +46,11 @@ describe("the hand-written scenarios", () => {
   it("all load and validate", () => {
     expect(Object.keys(byId).sort()).toEqual([
       "adversarial-refund-splitting-NP-10004",
+      "adversarial-unconfirmed-defect-NP-10001",
+      "edge-one-shipment-return-fee-NP-10008",
       "edge-unverifiable-claim-NP-10005",
       "normal-exchange-NP-10008",
+      "normal-multi-item-over-150-NP-10010",
       "normal-return-NP-10008",
     ]);
   });
