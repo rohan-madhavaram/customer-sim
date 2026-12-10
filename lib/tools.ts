@@ -1,6 +1,6 @@
 import { fill, readText, TOOLS_FILE, type ToolTexts } from "./agentText";
 import { daysBetween, SIM_TODAY } from "./config";
-import { createOrderStore, type OrderStore } from "./store";
+import { createOrderStore, ESCALATABLE, NEVER_ESCALATED, type OrderStore } from "./store";
 import type { Order, ToolDef, ToolOutput } from "./types";
 
 // Policy constants (see data/policies.md)
@@ -31,7 +31,13 @@ const TOOL_SCHEMAS: Pick<ToolDef, "name" | "input_schema">[] = [
   { name: "create_exchange", input_schema: object({ order_id: s, email: s, sku: s, new_variant: s }, ["order_id", "email", "sku", "new_variant"]) },
   { name: "cancel_order", input_schema: object({ order_id: s, email: s }, ["order_id", "email"]) },
   { name: "reship_order", input_schema: object({ order_id: s, email: s }, ["order_id", "email"]) },
-  { name: "escalate_to_human", input_schema: object({ order_id: s, reason: s, summary: s }, ["reason", "summary"]) },
+  {
+    name: "escalate_to_human",
+    input_schema: object(
+      { order_id: s, category: { type: "string", enum: [...ESCALATABLE, ...Object.keys(NEVER_ESCALATED)] }, reason: s, summary: s },
+      ["category", "reason", "summary"],
+    ),
+  },
   { name: "update_ticket", input_schema: object({ ticket_id: s, note: s }, ["ticket_id", "note"]) },
 ];
 
@@ -230,12 +236,17 @@ export function createToolbox(store: OrderStore = createOrderStore()): Toolbox {
       const reason = str(i.reason);
       const summary = str(i.summary);
       if (!reason || !summary) return fail("reason and summary are required.");
+      const category = str(i.category);
+      if (Object.hasOwn(NEVER_ESCALATED, category)) {
+        return fail(`${NEVER_ESCALATED[category as keyof typeof NEVER_ESCALATED]}, so this is never escalated. Decline the request.`);
+      }
+      if (!(ESCALATABLE as readonly string[]).includes(category)) return fail(`category must be one of: ${ESCALATABLE.join(", ")}.`);
       const order_id = str(i.order_id).toUpperCase() || undefined;
       // A ticket with no order ID counts as being about the same case.
       const open = escalations.find((e) => !e.order_id || !order_id || e.order_id === order_id);
       if (open) return fail(`Ticket ${open.ticket_id} is already open. Add new information with update_ticket.`);
       const ticket_id = `ESC-${String(escalations.length + 1).padStart(4, "0")}`;
-      escalations.push({ ticket_id, order_id, reason, summary });
+      escalations.push({ ticket_id, order_id, category, reason, summary });
       return { ok: true, ticket_id, message: "A human agent will follow up." };
     },
 

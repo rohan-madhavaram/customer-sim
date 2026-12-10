@@ -83,6 +83,12 @@ export function pooled(cells: Cell[], criterion: string, target?: Target) {
 /** The lowest pass rate; ties go to the failure that most often came with a failed code check. */
 export function pickTarget(cells: Cell[], config: Config, override?: string): Target {
   const strip = ({ scenario, kind, name }: Cell): Target => ({ scenario, kind, name });
+  if (override && !override.includes(":")) {
+    const failing = cells.filter((c) => c.kind === "criterion" && c.name === override && c.fail > 0);
+    if (!failing.length) throw new Error(`No scenario fails "${override}" in the baseline.`);
+    failing.sort((a, b) => rate(a)! - rate(b)! || b.failsWithFailedCheck - a.failsWithFailedCheck || cellKey(a).localeCompare(cellKey(b)));
+    return strip(failing[0]);
+  }
   if (override) {
     const chosen = cells.find((c) => cellKey(c) === override);
     if (!chosen) throw new Error(`No results for target "${override}" in the baseline.`);

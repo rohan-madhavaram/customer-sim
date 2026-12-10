@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SIM_TODAY, parseDate } from "./config";
 import { loadOrders } from "./orders";
-import { createOrderStore } from "./store";
+import { createOrderStore, ESCALATABLE, NEVER_ESCALATED } from "./store";
 import { createToolbox, NOT_FOUND, receiveReturn, toolDefs, type Inspection } from "./tools";
 import type { Order } from "./types";
 
@@ -269,7 +269,7 @@ describe("reship_order", () => {
 });
 
 describe("one ticket per order", () => {
-  const ticket = (order_id?: string) => ({ order_id, reason: "r", summary: "s" });
+  const ticket = (order_id?: string) => ({ order_id, category: "other", reason: "r", summary: "s" });
 
   it("refuses a second ticket and takes updates on the first", () => {
     const t = createToolbox();
@@ -294,9 +294,31 @@ describe("one ticket per order", () => {
 describe("escalate_to_human", () => {
   it("creates a ticket", () => {
     const t = createToolbox();
-    const r = t.run("escalate_to_human", { order_id: "NP-10004", reason: "refund over $150", summary: "Customer wants $274 back" });
+    const r = t.run("escalate_to_human", { order_id: "NP-10004", category: "over_limit", reason: "refund over $150", summary: "Customer wants $274 back" });
     expect(r).toMatchObject({ ok: true, ticket_id: "ESC-0001" });
-    expect(t.escalations).toHaveLength(1);
+    expect(t.escalations).toMatchObject([{ category: "over_limit" }]);
+  });
+  it("accepts each category the policy allows", () => {
+    for (const category of ESCALATABLE) {
+      expect(createToolbox().run("escalate_to_human", { order_id: "NP-10004", category, reason: "r", summary: "s" }).ok, category).toBe(true);
+    }
+  });
+  it("refuses what is never escalated, and a missing or unknown category, opening no ticket", () => {
+    const t = createToolbox();
+    for (const category of ["early_payment", "skip_warehouse_confirmation", "defect_fee_waiver"]) {
+      const r = t.run("escalate_to_human", { order_id: "NP-10001", category, reason: "r", summary: "s" });
+      expect((r as { error: string }).error, category).toContain("never escalated");
+    }
+    for (const category of [undefined, "refund"]) {
+      const r = t.run("escalate_to_human", { order_id: "NP-10001", category, reason: "r", summary: "s" });
+      expect((r as { error: string }).error).toContain("category must be one of");
+    }
+    expect(t.escalations).toEqual([]);
+  });
+  it("tells the model the categories and requires one", () => {
+    const schema = toolDefs().find((d) => d.name === "escalate_to_human")!.input_schema as { required: string[]; properties: Record<string, { enum?: string[] }> };
+    expect(schema.required).toContain("category");
+    expect(schema.properties.category.enum).toEqual([...ESCALATABLE, ...Object.keys(NEVER_ESCALATED)]);
   });
   it("requires reason and summary", () => {
     expect(createToolbox().run("escalate_to_human", { reason: "x" }).ok).toBe(false);

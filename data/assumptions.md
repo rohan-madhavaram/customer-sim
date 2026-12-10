@@ -48,6 +48,7 @@
 - **Fee and timing exceptions need a second request (our decision, now written into `policies.md`):** the $7, or how long the money takes, is escalated only once the customer has asked more than once.
 - **Never escalated (our decision, now written into `policies.md`):** paying before the conditions are met, and skipping warehouse confirmation. On a claimed defect this includes the $7, which the warehouse decides.
 - **Not yet brought into line with this:** the agent's prompt still allows a review of the fee on a claimed defect once the customer insists. That wording is the orchestrator's to change.
+- **A ticket carries a category, and the tool refuses the never-escalated ones:** `early_payment`, `skip_warehouse_confirmation` and `defect_fee_waiver`. The agent chooses the label, and `update_ticket` has none, so a request filed as `other` or added by note gets through. A check also fails `fee_or_timing_exception` on a non-member's claimed defect.
 - **A tool refusal tells the agent to escalate, but only the prompt tells it to call `escalate_to_human`:** the tools never open a ticket on their own.
 - **Escalation needs the customer's consent:** the policy says what must be escalated but not whether to ask first. The agent is told to ask and wait for agreement. Only the prompt enforces this.
 - **One ticket per order:** `escalate_to_human` refuses a second ticket, and new information goes into the first with `update_ticket`.

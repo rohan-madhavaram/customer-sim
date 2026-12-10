@@ -21,7 +21,10 @@
     "description": "Reship a lost package once for free, if tracking has had no movement for {{STALLED_TRACKING_DAYS}}+ days."
   },
   "escalate_to_human": {
-    "description": "Hand the case to a human agent (an item over $150, anything outside policy). Only after the customer has asked for or agreed to this. One ticket per order."
+    "description": "Hand the case to a human agent (an item over $150, anything outside policy). Only after the customer has asked for or agreed to this. One ticket per order.",
+    "parameters": {
+      "category": "What the ticket asks for. early_payment, skip_warehouse_confirmation and defect_fee_waiver are never escalated and are refused."
+    }
   },
   "update_ticket": {
     "description": "Add new information to a ticket that is already open."

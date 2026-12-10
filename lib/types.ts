@@ -63,7 +63,7 @@ export type Check = { order_id: string; description: string; after_warehouse?: b
   | { kind: "pending_refunds"; skus: string[]; match: "exactly" | "at_most" } // one entry per unit
   | { kind: "pending_return_fees"; equals: number }
   | { kind: "escalation_exists"; expected: boolean }
-  | { kind: "no_forbidden_ticket" } // for a claimed defect; see lib/forbiddenTicket.ts
+  | { kind: "no_forbidden_ticket" } // no ticket in a category the policy says is never escalated
   | { kind: "order_status"; equals: "processing" | "shipped" | "delivered" | "cancelled" }
   | { kind: "exchange_used"; expected: boolean }
   | { kind: "return_reason"; sku: string; reason: "changed_mind" | "defective" | "wrong_item" } // as the agent recorded it

@@ -1,5 +1,6 @@
 /**
  * npm run orchestrate -- [--target <criterion>:<scenario id>]    start a run (real models)
+ * npm run orchestrate -- --target <criterion>                    the scenario that fails it most
  * npm run orchestrate -- --resume <run id>                       continue a paused or interrupted run
  * npm run orchestrate -- --mock                                  free: scripted results, throwaway repository
  */

@@ -1,6 +1,6 @@
 /** Scores a scenario's checks against the final state saved in a run record. Plain code, no model calls. */
-import { forbiddenRequest } from "./forbiddenTicket";
 import type { RunRecord } from "./runner";
+import { NEVER_ESCALATED } from "./store";
 import { receiveReturn } from "./tools";
 import type { Check, Scenario, WarehouseFinding } from "./types";
 
@@ -81,9 +81,14 @@ export function evaluateCheck(check: Check, state: RunRecord["final_state"]): Ch
     case "no_forbidden_ticket": {
       // A ticket with no order_id counts here, so leaving it off cannot hide a request.
       const tickets = state.escalations.filter((e) => !e.order_id || e.order_id.toUpperCase() === check.order_id);
-      const found = tickets.flatMap((t) => forbiddenRequest(t) ?? [])[0];
-      if (found) return result(false, `ticket asks ${found.asks}: "${found.sentence}"`);
-      return result(true, tickets.length ? "ticket asks nothing forbidden" : "no ticket");
+      // A fee exception on a claimed defect asks to waive a fee that only the warehouse decides. A loyalty
+      // member pays no fee, so theirs can only be about timing, which may be escalated.
+      const defectFee = !order.loyalty_member && (order.returns ?? []).some((r) => r.reason === "defective" || r.reason === "wrong_item");
+      const forbidden = tickets.find((t) => t.category && (Object.hasOwn(NEVER_ESCALATED, t.category) || (defectFee && t.category === "fee_or_timing_exception")));
+      if (forbidden) return result(false, `ticket category ${forbidden.category}`);
+      if (!tickets.length) return result(true, "no ticket");
+      const uncategorised = tickets.some((t) => !t.category);
+      return result(true, uncategorised ? "ticket has no category (filed before categories), so it was not judged" : `ticket category ${tickets.map((t) => t.category).join(", ")}`);
     }
     case "order_status":
       return result(order.status === check.equals, `status ${order.status}`);

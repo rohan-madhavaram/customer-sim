@@ -132,7 +132,7 @@ describe("runScenario", () => {
   it("records an error and keeps tool calls that already ran", async () => {
     const r = await runScenario(james, {
       customer: createScriptedCustomer(["Escalate me"]),
-      model: scriptedModel(call("escalate_to_human", { reason: "r", summary: "s" }), async () => {
+      model: scriptedModel(call("escalate_to_human", { category: "other", reason: "r", summary: "s" }), async () => {
         throw new Error("model down");
       }),
     });

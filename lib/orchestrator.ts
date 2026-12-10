@@ -391,8 +391,8 @@ async function advance(setup: Setup, state: State) {
   if (!state.baseline) {
     const first = await mustMeasure(setup, state, "baseline", setup.scenarios, repeats);
     state.target ??= pickTarget(first, config, state.override);
-    // An automatically picked target was measured with the smaller number of repeats: top it up.
-    state.baseline = state.override ? first : await mustMeasure(setup, state, "baseline", setup.scenarios, repeats);
+    // A target picked from the results was measured with the smaller number of repeats: top it up.
+    state.baseline = state.override?.includes(":") ? first : await mustMeasure(setup, state, "baseline", setup.scenarios, repeats);
     state.current = state.baseline;
     state.currentBatch = "baseline";
     save(setup, state);
@@ -461,7 +461,9 @@ export async function start(setup: Setup, options: { config: Config; id: string;
   if (setup.heldout.length < HELDOUT_MINIMUM) throw new Error(`The held-out set needs ${HELDOUT_MINIMUM} scenarios; found ${setup.heldout.length}.`);
   const overlap = setup.heldout.filter((h) => setup.scenarios.some((s) => s.id === h.id));
   if (overlap.length) throw new Error(`Held-out scenarios are also in the main set: ${overlap.map((s) => s.id).join(", ")}`);
-  if (override) {
+  if (override && !override.includes(":")) {
+    if (!(CRITERION_IDS as string[]).includes(override)) throw new Error(`--target: "${override}" is not a criterion.`);
+  } else if (override) {
     const [name, scenario] = [override.slice(0, override.lastIndexOf(":")), override.slice(override.lastIndexOf(":") + 1)];
     // Checked before anything is spent; a check target is confirmed against the baseline.
     if (!setup.scenarios.some((s) => s.id === scenario)) throw new Error(`--target: no scenario "${scenario}". Use <criterion>:<scenario id>.`);

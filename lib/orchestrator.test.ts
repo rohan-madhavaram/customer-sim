@@ -296,6 +296,20 @@ describe("before anything is spent", () => {
     expect(state.rounds[0].decision).toBe("keep");
   });
 
+  it("takes a criterion alone and picks the scenario that fails it most", async () => {
+    const { setup } = make({
+      behaviour: (s, prompt) => {
+        if (prompt.includes(FIX_MARKER)) return {};
+        if (s.id === "normal-return-NP-10008") return { verdicts: { conditional_refunds: "fail" } };
+        return s.id === DEFECT ? { verdicts: { offers_bypass: "fail" } } : {};
+      },
+    });
+    const state = await start(setup, { config, id: "criterion", mock: true, override: "conditional_refunds" });
+    expect(cellKey(state.target!)).toBe("conditional_refunds:normal-return-NP-10008");
+    expect(state.conversations.baseline).toBe(28);
+    await expect(start(setup, { config, id: "bad", mock: true, override: "nope" })).rejects.toThrow("not a criterion");
+  });
+
   it("reads the config file and rejects settings it does not know", () => {
     expect(loadConfig()).toEqual(DEFAULT_CONFIG);
     const file = path.join(mkdtempSync(path.join(tmpdir(), "config-")), "c.json");

@@ -23,7 +23,7 @@ function after(...calls: Call[]) {
 const GLOVES = "GLV-INS-L";
 const start = (sku = GLOVES): Call => ["issue_refund", { ...TOM, sku, reason: "changed_mind" }];
 const receive = (sku = GLOVES): Call => ["receive", { sku }];
-const ticket = (order_id?: string): Call => ["escalate_to_human", { order_id, reason: "r", summary: "s" }];
+const ticket = (order_id?: string): Call => ["escalate_to_human", { order_id, category: "other", reason: "r", summary: "s" }];
 const passes = (check: Check, state = after()) => evaluateCheck(check, state).passed;
 
 describe("evaluateCheck", () => {
