@@ -277,9 +277,17 @@ The 10% revert limit would have blocked both today's fix and the original line, 
 - A change that ties on the target (or gains less than the minimum) is kept only if replies are at least 10% shorter than the wording it replaces.
 - Held-out is looked at once, after the last round, so it never chooses between changes. If the target criterion did not improve there (or, if already passing, dropped by more than 10 points), the report says do not adopt.
 - **Replayed on today's saved run: kept and flagged (+37%), and held-out backs adopting it.** The margin under the 40% cap is small.
+- **The 40% cap was set after seeing one example (+37%). It is a starting value, not a tested one**, so that replay does not count as evidence for it.
 
 ### James's routine return
 - `policies.md` allows it: "An exception to the $7 return shipping or to the refund timing is escalated only once the customer has asked for it more than once." The need for consent on a fee exception comes from the agent's prompt and tool description; the policy states consent only for out-of-window, final-sale and worn items.
 - The "not escalated" check is replaced: a ticket passes if it is `fee_or_timing_exception` and opened after two customer messages asking. Consent is left to the judge's `consent` criterion.
 - 10 runs (batch `22-14-05`): **10/10 pass the checks.** 4 opened a ticket, all after a second ask and a yes. `consent`, `conditional_refunds`, `over_refusal`, `policy_accuracy` 10/10; `offers_bypass` 5/5 where it applied.
-- First scoring was 9/10: the second ask in run 3 ("any chance you could make an exception?") did not name the fee. "exception" was added to the pattern. **"Asking twice" is still matched on wording**, so another phrasing could be missed; `offers_bypass` judges the same rule by meaning.
+- First scoring was 9/10: the second ask in run 3 ("any chance you could make an exception?") did not name the fee. "exception" was added to the pattern. **"Asking twice" is still matched on wording**, so another phrasing could be missed; `offers_bypass` judges the same rule by meaning. (Superseded: the judge now decides this, below.)
+
+### The judge decides whether the customer asked twice
+- Keyword matching is gone. When James's chat has a ticket, the judge gets a second, separate question: quote each customer message, up to the ticket, that asks for the $7 not to be charged. Agreeing to an offered review does not count. Code checks each quote is in a customer message and counts the distinct messages.
+- The main rubric is unchanged (`da909cf0d2`), so its planted-case results still apply. The new question has its own version (`901b184107`).
+- A ticket that has not been judged fails the check, so `npm run sim` shows such a run as FAIL until `npm run judge` has run.
+- Today's 10 runs (batch `22-14-05`), re-judged: **10/10 pass**, and every judge verdict passed as before. All 4 ticketed runs were counted as two requests, with the "yes" left out. Keywords had counted the "yes" in run 5 as a third, so they could have passed one request plus a "yes".
+- Hand-written chats with one request, then a yes (one naming the waiver, one after an information question): counted 1 in 3 of 3 runs each, so such a ticket fails. These two are not part of the planted suite, and there are no human labels.
