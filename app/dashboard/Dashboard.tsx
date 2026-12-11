@@ -110,10 +110,29 @@ function Results({ data }: { data: DemoIndex }) {
 }
 
 function Trust({ data }: { data: DemoIndex }) {
-  const { calibration: cal, planted } = data;
+  const { calibration: cal, planted, human_check: human } = data;
   return (
     <Section id="trust" title="Can the judge be trusted?">
-      <h3 className="font-semibold">Calibration against blind human labels</h3>
+      <h3 className="font-semibold">Human check of the current judge</h3>
+      {human.result ? (
+        <>
+          <p className="text-sm">
+            A person graded {human.conversations} conversations without seeing the judge (judge {human.judge_version}). Agreed: {human.result.overall.agreed}/{human.result.overall.compared}. Leaving out the {human.not_blind} with a verdict the grader already knew: {human.result.blind_only.agreed}/{human.result.blind_only.compared}.
+          </p>
+          <Table head={["Criterion", "Agreed", "Human fails"]} rows={human.result.per_criterion.map((c) => [c.id, `${c.agreed}/${c.compared}`, c.human_fails])} />
+          <ul className="list-disc pl-5 text-sm">
+            {human.result.disagreements.map((d) => (
+              <li key={d}>{d}</li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="text-sm">
+          In progress: {human.conversations} conversations are being graded blind (judge {human.judge_version}).
+        </p>
+      )}
+
+      <h3 className="font-semibold">Earlier calibration against blind human labels</h3>
       {cal.rubric_changes.length > 0 && (
         <p className="rounded bg-amber-200 p-2 text-sm text-black">These figures are for an earlier rubric, not the current judge. Since the labels: {cal.rubric_changes.join("; ")}.</p>
       )}

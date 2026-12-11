@@ -16,6 +16,7 @@
     "agreement":"tsx scripts/agreement.ts",
     "score": "tsx scripts/score.ts",
     "export-demo": "tsx scripts/export-demo.ts",
+    "blind-sheet": "tsx scripts/blind.ts",
     "generate": "tsx --env-file-if-exists=.env.local scripts/generate.ts",
     "orchestrate": "tsx --env-file-if-exists=.env.local scripts/orchestrate.ts"
   },

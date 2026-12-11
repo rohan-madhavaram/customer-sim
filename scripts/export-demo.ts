@@ -5,6 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { ANSWER_KEY, compare, SHEET, type AnswerKey } from "../lib/blind";
 import { measureAgreement, parseSheet } from "../lib/calibration";
 import type { Change, Count, DemoBatch, DemoIndex, DemoRun, DemoScenario, DemoSet, DemoVerdict, PlantedCase } from "../lib/demoTypes";
 import { CRITERIA, CRITERION_IDS, QUESTIONS } from "../lib/judge";
@@ -349,7 +350,8 @@ function exportPolicyFix() {
     "policy-fix-runs.json",
     Object.entries({ before, after }).flatMap(([phase, rs]) => rs.map((r) => ({ phase, run: r.run_number, verdict: verdictOf(r, POLICY_FIX.criterion) }))),
   );
-  return { criterion: POLICY_FIX.criterion, scenario: POLICY_FIX.scenario, before: passes(before), between: passes(between), after: passes(after), judge_before: version(before), judge_after: version(after) };
+  const dates = unique([...before, ...after].map((r) => r.started_at.slice(0, 10))).join(" and ");
+  return { dates, criterion: POLICY_FIX.criterion, scenario: POLICY_FIX.scenario, before: passes(before), between: passes(between), after: passes(after), judge_before: version(before), judge_after: version(after) };
 }
 
 function main() {
@@ -368,19 +370,29 @@ function main() {
   if (mixed.length) throw new Error(`Not one baseline: ${mixed.map((b) => `${b.id} differs in ${b.differs.join(", ")}`).join("; ")}`);
   const noPlanted = Object.keys(QUESTIONS).filter((q) => !planted.cases.some((c) => c.tests === q));
   const judgeNow = base.judge_version.join();
-  // A figure measured on an earlier rubric is not shown as the current judge's.
-  const stale = calibration.rubric_changes.length > 0;
+  // The blind check of the current judge. Figures from the older rubric are never shown as its own.
+  const key = JSON.parse(read(ANSWER_KEY)) as AnswerKey;
+  const result = compare(read(SHEET), key);
+  const versions = unique(key.conversations.map((c) => c.judge_version));
+  if (versions.join() !== judgeNow) throw new Error(`The labelling sheet is for judge ${versions.join()}, not the current ${judgeNow}.`);
+  const human: DemoIndex["human_check"] = {
+    judge_version: judgeNow,
+    conversations: key.conversations.length,
+    not_blind: key.conversations.filter((c) => c.known_to_labeller).length,
+    // Nothing about the comparison is published until every line is filled in.
+    result: result.complete ? { overall: result.overall, blind_only: result.blind_only, per_criterion: result.per_criterion, disagreements: result.disagreements } : null,
+  };
 
   const index: DemoIndex = {
     description:
-      "A flight simulator for customer-service AI: simulated customers stress-test a support agent, a calibrated AI judge grades every conversation, and a self-repair loop fixes what fails.",
+      "A flight simulator for customer-service AI: simulated customers stress-test a support agent, an AI judge, checked against planted errors and human grading, grades every conversation, and a self-repair loop fixes what fails.",
     headline: [
-      { id: "policy", label: "Policy fix, agent prompt untouched", value: `${ratio(fix.before)} → ${ratio(fix.after)}`, detail: `${fix.criterion} on one scenario, after editing the policy text` },
+      { id: "policy", label: "Worst failure in one scenario: fixed by two policy edits, agent prompt untouched", value: `${ratio(fix.before)} → ${ratio(fix.after)}`, detail: `${fix.criterion}, runs of ${fix.dates}` },
       {
         id: "agreement",
         label: "Judge agreement with blind human labels",
-        value: stale ? "Not measured" : `${calibration.later.agreed}/${calibration.later.compared}`,
-        detail: stale ? `for the current judge ${judgeNow}: its rubric changed after the labels were made` : `judge ${calibration.later.judge_version}`,
+        value: human.result ? `${human.result.overall.agreed}/${human.result.overall.compared}` : "Human check in progress",
+        detail: human.result ? `${human.conversations} conversations, judge ${judgeNow}` : `${human.conversations} conversations being graded blind, judge ${judgeNow}`,
       },
       { id: "planted", label: "Planted errors caught", value: `${planted.caught}/${planted.error_runs}`, detail: `${planted.false_alarms} false alarms in ${planted.correct_runs} correct runs, judge ${planted.judge_version}` },
       { id: "repair", label: "Held-out scenarios after self-repair", value: `${ratio(heldout.before)} → ${ratio(heldout.after)}`, detail: `${repair.criterion}, on a fault injected on purpose` },
@@ -391,11 +403,14 @@ function main() {
     sets,
     batches,
     calibration,
+    human_check: human,
     planted,
     limits: [
       `Samples are small: ${perScenario.join(" or ")} runs per scenario. A one-run difference is noise.`,
       "Customers are simulated by a model and the store is mock data. No real customers.",
-      `The blind labels cover ${calibration.transcripts} transcripts and an earlier rubric. The current judge (${judgeNow}) has no human labels.`,
+      human.result
+        ? `The human check of the current judge is ${human.conversations} conversations by one person; ${human.not_blind} of them had a verdict the grader already knew.`
+        : `The current judge (${judgeNow}) has no finished human check yet. The older figures are for an earlier rubric.`,
       `No human label exists for: ${unlabelled.join(", ") || "none"}. Never labelled as a fail by a human: ${noHumanFail.join(", ") || "none"}.`,
       `Planted cases are short, hand-written, one error each, and the rubric was tightened with some in view. No planted case for: ${noPlanted.join(", ") || "none"}.`,
       "Code checks look at orders and tickets, not at what the agent said.",

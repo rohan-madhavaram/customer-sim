@@ -5,6 +5,11 @@ export interface Count {
   total: number; // runs where it applied
 }
 
+export interface Agreed {
+  agreed: number;
+  compared: number;
+}
+
 export interface DemoBatch {
   id: string;
   role: string;
@@ -95,6 +100,17 @@ export interface DemoIndex {
     per_criterion: { id: string; agreed: number; compared: number }[];
     disagreements: string[];
     later: { judge_version: string; agreed: number; compared: number };
+  };
+  human_check: {
+    judge_version: string;
+    conversations: number;
+    not_blind: number; // conversations whose verdict the grader already knew
+    result: null | {
+      overall: Agreed;
+      blind_only: Agreed;
+      per_criterion: (Agreed & { id: string; human_fails: number })[];
+      disagreements: string[];
+    };
   };
   planted: {
     judge_version: string;

@@ -8,6 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import Dashboard from "../app/dashboard/Dashboard";
+import { ANSWER_KEY, compare, SHEET, type AnswerKey } from "./blind";
 import { parseSheet } from "./calibration";
 import type { DemoIndex, DemoRun } from "./demoTypes";
 import { findQuote, highlight, shown } from "./highlight";
@@ -32,10 +33,10 @@ describe("dashboard headline numbers match the data", () => {
     expect(onPage("policy")).toBe(`${passes("before")} → ${passes("after")}`);
   });
 
-  it("shows no agreement figure as current once the rubric has changed", () => {
-    expect(index.calibration.rubric_changes.length).toBeGreaterThan(0);
-    expect(onPage("agreement")).toBe("Not measured");
-    expect(html).toContain("not the current judge");
+  it("agreement with the current judge: only from a finished blind sheet", () => {
+    const result = compare(text(SHEET), json(ANSWER_KEY) as AnswerKey);
+    expect(onPage("agreement")).toBe(result.complete ? `${result.overall.agreed}/${result.overall.compared}` : "Human check in progress");
+    expect(html).toContain("not the current judge"); // the older figures stay marked as older
   });
 
   it("the earlier agreement figure in the trust section", () => {

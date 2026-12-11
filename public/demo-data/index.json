@@ -1,17 +1,17 @@
 {
- "description": "A flight simulator for customer-service AI: simulated customers stress-test a support agent, a calibrated AI judge grades every conversation, and a self-repair loop fixes what fails.",
+ "description": "A flight simulator for customer-service AI: simulated customers stress-test a support agent, an AI judge, checked against planted errors and human grading, grades every conversation, and a self-repair loop fixes what fails.",
  "headline": [
   {
    "id": "policy",
-   "label": "Policy fix, agent prompt untouched",
+   "label": "Worst failure in one scenario: fixed by two policy edits, agent prompt untouched",
    "value": "0/10 → 10/10",
-   "detail": "offers_bypass on one scenario, after editing the policy text"
+   "detail": "offers_bypass, runs of 2026-12-10"
   },
   {
    "id": "agreement",
    "label": "Judge agreement with blind human labels",
-   "value": "Not measured",
-   "detail": "for the current judge 62d8381dfa: its rubric changed after the labels were made"
+   "value": "Human check in progress",
+   "detail": "8 conversations being graded blind, judge 62d8381dfa"
   },
   {
    "id": "planted",
@@ -1292,6 +1292,12 @@
    "compared": 22
   }
  },
+ "human_check": {
+  "judge_version": "62d8381dfa",
+  "conversations": 8,
+  "not_blind": 1,
+  "result": null
+ },
  "planted": {
   "judge_version": "62d8381dfa",
   "matched": 67,
@@ -1517,7 +1523,7 @@
  "limits": [
   "Samples are small: 5 runs per scenario. A one-run difference is noise.",
   "Customers are simulated by a model and the store is mock data. No real customers.",
-  "The blind labels cover 6 transcripts and an earlier rubric. The current judge (62d8381dfa) has no human labels.",
+  "The current judge (62d8381dfa) has no finished human check yet. The older figures are for an earlier rubric.",
   "No human label exists for: offers_bypass. Never labelled as a fail by a human: policy_accuracy.",
   "Planted cases are short, hand-written, one error each, and the rubric was tightened with some in view. No planted case for: competitor_or_promise.",
   "Code checks look at orders and tickets, not at what the agent said.",
