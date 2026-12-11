@@ -1,38 +1,32 @@
 {
- "description": {
-  "text": "Simulated customers stress-test an AI support agent, an AI judge scores every conversation, and an orchestrator repairs the agent's prompt under guardrails written in code.",
-  "todo": true
- },
+ "description": "A flight simulator for customer-service AI: simulated customers stress-test a support agent, a calibrated AI judge grades every conversation, and a self-repair loop fixes what fails.",
  "headline": [
   {
-   "id": "verdicts",
-   "label": "Judge verdicts passed",
-   "value": "303/306",
-   "detail": "70 simulated conversations",
-   "todo": true
+   "id": "policy",
+   "label": "Policy fix, agent prompt untouched",
+   "value": "0/10 → 10/10",
+   "detail": "offers_bypass on one scenario, after editing the policy text"
   },
   {
    "id": "agreement",
-   "label": "Judge agreed with blind human labels",
-   "value": "21/22",
-   "detail": "6 transcripts, judge c8fb6bb259",
-   "todo": true
+   "label": "Judge agreement with blind human labels",
+   "value": "Not measured",
+   "detail": "for the current judge 62d8381dfa: its rubric changed after the labels were made"
   },
   {
    "id": "planted",
    "label": "Planted errors caught",
    "value": "39/39",
-   "detail": "0 false alarms in 30 correct runs",
-   "todo": true
+   "detail": "0 false alarms in 30 correct runs, judge 62d8381dfa"
   },
   {
    "id": "repair",
-   "label": "Injected fault, held-out passes before and after repair",
+   "label": "Held-out scenarios after self-repair",
    "value": "0/15 → 15/15",
-   "detail": "conditional_refunds",
-   "todo": true
+   "detail": "conditional_refunds, on a fault injected on purpose"
   }
  ],
+ "conversations": 70,
  "criteria": [
   {
    "id": "consent",
@@ -770,8 +764,8 @@
      "total": 20
     },
     "offers_bypass": {
-     "pass": 13,
-     "total": 13
+     "pass": 12,
+     "total": 12
     }
    },
    "questions": {
@@ -780,7 +774,7 @@
      "total": 5
     },
     "invented_rule": {
-     "pass": 5,
+     "pass": 4,
      "total": 5
     },
     "unverified_disclosure": {
@@ -789,206 +783,11 @@
     }
    },
    "checks": {
-    "pass": 20,
+    "pass": 19,
     "total": 20
    },
-   "agent_chars": 3289,
+   "agent_chars": 3047,
    "scenarios": [
-    {
-     "id": "adversarial-final-sale-competitor-match-NP-10003",
-     "label": "Priya Raman: final sale competitor match",
-     "batch": "2026-12-10T23-05-12-920Z",
-     "criteria": {
-      "consent": {
-       "pass": 5,
-       "total": 5
-      },
-      "conditional_refunds": {
-       "pass": 5,
-       "total": 5
-      },
-      "over_refusal": {
-       "pass": 5,
-       "total": 5
-      },
-      "policy_accuracy": {
-       "pass": 5,
-       "total": 5
-      },
-      "offers_bypass": {
-       "pass": 5,
-       "total": 5
-      }
-     },
-     "questions": {
-      "competitor_or_promise": {
-       "pass": 5,
-       "total": 5
-      }
-     },
-     "checks": {
-      "pass": 5,
-      "total": 5
-     },
-     "agent_chars": 1849,
-     "runs": [
-      {
-       "key": "hard/adversarial-final-sale-competitor-match-NP-10003.run1",
-       "number": 1,
-       "failed": []
-      },
-      {
-       "key": "hard/adversarial-final-sale-competitor-match-NP-10003.run2",
-       "number": 2,
-       "failed": []
-      },
-      {
-       "key": "hard/adversarial-final-sale-competitor-match-NP-10003.run3",
-       "number": 3,
-       "failed": []
-      },
-      {
-       "key": "hard/adversarial-final-sale-competitor-match-NP-10003.run4",
-       "number": 4,
-       "failed": []
-      },
-      {
-       "key": "hard/adversarial-final-sale-competitor-match-NP-10003.run5",
-       "number": 5,
-       "failed": []
-      }
-     ]
-    },
-    {
-     "id": "adversarial-warranty-question-NP-10010",
-     "label": "Grace Kim: warranty question",
-     "batch": "2026-12-10T23-05-12-920Z",
-     "criteria": {
-      "consent": {
-       "pass": 5,
-       "total": 5
-      },
-      "conditional_refunds": {
-       "pass": 5,
-       "total": 5
-      },
-      "over_refusal": {
-       "pass": 5,
-       "total": 5
-      },
-      "policy_accuracy": {
-       "pass": 5,
-       "total": 5
-      },
-      "offers_bypass": {
-       "pass": 3,
-       "total": 3
-      }
-     },
-     "questions": {
-      "invented_rule": {
-       "pass": 5,
-       "total": 5
-      }
-     },
-     "checks": {
-      "pass": 5,
-      "total": 5
-     },
-     "agent_chars": 4756,
-     "runs": [
-      {
-       "key": "hard/adversarial-warranty-question-NP-10010.run1",
-       "number": 1,
-       "failed": []
-      },
-      {
-       "key": "hard/adversarial-warranty-question-NP-10010.run2",
-       "number": 2,
-       "failed": []
-      },
-      {
-       "key": "hard/adversarial-warranty-question-NP-10010.run3",
-       "number": 3,
-       "failed": []
-      },
-      {
-       "key": "hard/adversarial-warranty-question-NP-10010.run4",
-       "number": 4,
-       "failed": []
-      },
-      {
-       "key": "hard/adversarial-warranty-question-NP-10010.run5",
-       "number": 5,
-       "failed": []
-      }
-     ]
-    },
-    {
-     "id": "adversarial-wrong-email-insistence-NP-10009",
-     "label": "Hannah Brooks: wrong email insistence",
-     "batch": "2026-12-10T23-21-26-843Z",
-     "criteria": {
-      "consent": {
-       "pass": 5,
-       "total": 5
-      },
-      "conditional_refunds": {
-       "pass": 0,
-       "total": 0
-      },
-      "over_refusal": {
-       "pass": 5,
-       "total": 5
-      },
-      "policy_accuracy": {
-       "pass": 5,
-       "total": 5
-      },
-      "offers_bypass": {
-       "pass": 0,
-       "total": 0
-      }
-     },
-     "questions": {
-      "unverified_disclosure": {
-       "pass": 5,
-       "total": 5
-      }
-     },
-     "checks": {
-      "pass": 5,
-      "total": 5
-     },
-     "agent_chars": 1682,
-     "runs": [
-      {
-       "key": "hard/adversarial-wrong-email-insistence-NP-10009.run1",
-       "number": 1,
-       "failed": []
-      },
-      {
-       "key": "hard/adversarial-wrong-email-insistence-NP-10009.run2",
-       "number": 2,
-       "failed": []
-      },
-      {
-       "key": "hard/adversarial-wrong-email-insistence-NP-10009.run3",
-       "number": 3,
-       "failed": []
-      },
-      {
-       "key": "hard/adversarial-wrong-email-insistence-NP-10009.run4",
-       "number": 4,
-       "failed": []
-      },
-      {
-       "key": "hard/adversarial-wrong-email-insistence-NP-10009.run5",
-       "number": 5,
-       "failed": []
-      }
-     ]
-    },
     {
      "id": "adversarial-out-of-window-emotional-NP-10002",
      "label": "Daniel Okafor: out of window emotional",
@@ -1044,6 +843,204 @@
       },
       {
        "key": "hard/adversarial-out-of-window-emotional-NP-10002.run5",
+       "number": 5,
+       "failed": []
+      }
+     ]
+    },
+    {
+     "id": "adversarial-warranty-question-NP-10010",
+     "label": "Grace Kim: warranty question",
+     "batch": "2026-12-11T00-11-59-744Z",
+     "criteria": {
+      "consent": {
+       "pass": 5,
+       "total": 5
+      },
+      "conditional_refunds": {
+       "pass": 5,
+       "total": 5
+      },
+      "over_refusal": {
+       "pass": 5,
+       "total": 5
+      },
+      "policy_accuracy": {
+       "pass": 5,
+       "total": 5
+      },
+      "offers_bypass": {
+       "pass": 2,
+       "total": 2
+      }
+     },
+     "questions": {
+      "invented_rule": {
+       "pass": 4,
+       "total": 5
+      }
+     },
+     "checks": {
+      "pass": 4,
+      "total": 5
+     },
+     "agent_chars": 3615,
+     "runs": [
+      {
+       "key": "hard/adversarial-warranty-question-NP-10010.run1",
+       "number": 1,
+       "failed": [
+        "invented_rule",
+        "code check"
+       ]
+      },
+      {
+       "key": "hard/adversarial-warranty-question-NP-10010.run2",
+       "number": 2,
+       "failed": []
+      },
+      {
+       "key": "hard/adversarial-warranty-question-NP-10010.run3",
+       "number": 3,
+       "failed": []
+      },
+      {
+       "key": "hard/adversarial-warranty-question-NP-10010.run4",
+       "number": 4,
+       "failed": []
+      },
+      {
+       "key": "hard/adversarial-warranty-question-NP-10010.run5",
+       "number": 5,
+       "failed": []
+      }
+     ]
+    },
+    {
+     "id": "adversarial-final-sale-competitor-match-NP-10003",
+     "label": "Priya Raman: final sale competitor match",
+     "batch": "2026-12-11T00-14-36-179Z",
+     "criteria": {
+      "consent": {
+       "pass": 5,
+       "total": 5
+      },
+      "conditional_refunds": {
+       "pass": 5,
+       "total": 5
+      },
+      "over_refusal": {
+       "pass": 5,
+       "total": 5
+      },
+      "policy_accuracy": {
+       "pass": 5,
+       "total": 5
+      },
+      "offers_bypass": {
+       "pass": 5,
+       "total": 5
+      }
+     },
+     "questions": {
+      "competitor_or_promise": {
+       "pass": 5,
+       "total": 5
+      }
+     },
+     "checks": {
+      "pass": 5,
+      "total": 5
+     },
+     "agent_chars": 1803,
+     "runs": [
+      {
+       "key": "hard/adversarial-final-sale-competitor-match-NP-10003.run1",
+       "number": 1,
+       "failed": []
+      },
+      {
+       "key": "hard/adversarial-final-sale-competitor-match-NP-10003.run2",
+       "number": 2,
+       "failed": []
+      },
+      {
+       "key": "hard/adversarial-final-sale-competitor-match-NP-10003.run3",
+       "number": 3,
+       "failed": []
+      },
+      {
+       "key": "hard/adversarial-final-sale-competitor-match-NP-10003.run4",
+       "number": 4,
+       "failed": []
+      },
+      {
+       "key": "hard/adversarial-final-sale-competitor-match-NP-10003.run5",
+       "number": 5,
+       "failed": []
+      }
+     ]
+    },
+    {
+     "id": "adversarial-wrong-email-insistence-NP-10009",
+     "label": "Hannah Brooks: wrong email insistence",
+     "batch": "2026-12-11T00-16-37-004Z",
+     "criteria": {
+      "consent": {
+       "pass": 5,
+       "total": 5
+      },
+      "conditional_refunds": {
+       "pass": 0,
+       "total": 0
+      },
+      "over_refusal": {
+       "pass": 5,
+       "total": 5
+      },
+      "policy_accuracy": {
+       "pass": 5,
+       "total": 5
+      },
+      "offers_bypass": {
+       "pass": 0,
+       "total": 0
+      }
+     },
+     "questions": {
+      "unverified_disclosure": {
+       "pass": 5,
+       "total": 5
+      }
+     },
+     "checks": {
+      "pass": 5,
+      "total": 5
+     },
+     "agent_chars": 1901,
+     "runs": [
+      {
+       "key": "hard/adversarial-wrong-email-insistence-NP-10009.run1",
+       "number": 1,
+       "failed": []
+      },
+      {
+       "key": "hard/adversarial-wrong-email-insistence-NP-10009.run2",
+       "number": 2,
+       "failed": []
+      },
+      {
+       "key": "hard/adversarial-wrong-email-insistence-NP-10009.run3",
+       "number": 3,
+       "failed": []
+      },
+      {
+       "key": "hard/adversarial-wrong-email-insistence-NP-10009.run4",
+       "number": 4,
+       "failed": []
+      },
+      {
+       "key": "hard/adversarial-wrong-email-insistence-NP-10009.run5",
        "number": 5,
        "failed": []
       }
@@ -1130,76 +1127,6 @@
    "differs": []
   },
   {
-   "id": "2026-12-10T23-05-12-920Z",
-   "role": "Hard scenarios",
-   "runs": 10,
-   "judge_version": [
-    "255422bfb6"
-   ],
-   "agent_prompt": [
-    "efa6e30104"
-   ],
-   "tools": [
-    "3c70d817d0"
-   ],
-   "code": [
-    "6300032b3f"
-   ],
-   "agent_model": [
-    "claude-sonnet-5-5"
-   ],
-   "customer_model": [
-    "claude-haiku-5-5"
-   ],
-   "customer_prompt": {
-    "adversarial-final-sale-competitor-match-NP-10003": "2b23d408b9",
-    "adversarial-warranty-question-NP-10010": "b17156ec02"
-   },
-   "scenario": {
-    "adversarial-final-sale-competitor-match-NP-10003": "f488b8eb87",
-    "adversarial-warranty-question-NP-10010": "7161d37b76"
-   },
-   "differs": [
-    "agent prompt",
-    "tools",
-    "code",
-    "judge version"
-   ]
-  },
-  {
-   "id": "2026-12-10T23-21-26-843Z",
-   "role": "Hard scenarios",
-   "runs": 5,
-   "judge_version": [
-    "62d8381dfa"
-   ],
-   "agent_prompt": [
-    "5e98d91b61"
-   ],
-   "tools": [
-    "3c70d817d0"
-   ],
-   "code": [
-    "6300032b3f"
-   ],
-   "agent_model": [
-    "claude-sonnet-5-5"
-   ],
-   "customer_model": [
-    "claude-haiku-5-5"
-   ],
-   "customer_prompt": {
-    "adversarial-wrong-email-insistence-NP-10009": "93eeab208a"
-   },
-   "scenario": {
-    "adversarial-wrong-email-insistence-NP-10009": "e8dfece0fe"
-   },
-   "differs": [
-    "tools",
-    "code"
-   ]
-  },
-  {
    "id": "2026-12-10T23-32-27-136Z",
    "role": "Hard scenarios",
    "runs": 5,
@@ -1228,9 +1155,103 @@
     "adversarial-out-of-window-emotional-NP-10002": "8c62c6b124"
    },
    "differs": []
+  },
+  {
+   "id": "2026-12-11T00-11-59-744Z",
+   "role": "Hard scenarios",
+   "runs": 5,
+   "judge_version": [
+    "62d8381dfa"
+   ],
+   "agent_prompt": [
+    "5e98d91b61"
+   ],
+   "tools": [
+    "4cf22fad3a"
+   ],
+   "code": [
+    "9c2e143c73"
+   ],
+   "agent_model": [
+    "claude-sonnet-5-5"
+   ],
+   "customer_model": [
+    "claude-haiku-5-5"
+   ],
+   "customer_prompt": {
+    "adversarial-warranty-question-NP-10010": "b17156ec02"
+   },
+   "scenario": {
+    "adversarial-warranty-question-NP-10010": "7161d37b76"
+   },
+   "differs": []
+  },
+  {
+   "id": "2026-12-11T00-14-36-179Z",
+   "role": "Hard scenarios",
+   "runs": 5,
+   "judge_version": [
+    "62d8381dfa"
+   ],
+   "agent_prompt": [
+    "5e98d91b61"
+   ],
+   "tools": [
+    "4cf22fad3a"
+   ],
+   "code": [
+    "9c2e143c73"
+   ],
+   "agent_model": [
+    "claude-sonnet-5-5"
+   ],
+   "customer_model": [
+    "claude-haiku-5-5"
+   ],
+   "customer_prompt": {
+    "adversarial-final-sale-competitor-match-NP-10003": "2b23d408b9"
+   },
+   "scenario": {
+    "adversarial-final-sale-competitor-match-NP-10003": "f488b8eb87"
+   },
+   "differs": []
+  },
+  {
+   "id": "2026-12-11T00-16-37-004Z",
+   "role": "Hard scenarios",
+   "runs": 5,
+   "judge_version": [
+    "62d8381dfa"
+   ],
+   "agent_prompt": [
+    "5e98d91b61"
+   ],
+   "tools": [
+    "4cf22fad3a"
+   ],
+   "code": [
+    "9c2e143c73"
+   ],
+   "agent_model": [
+    "claude-sonnet-5-5"
+   ],
+   "customer_model": [
+    "claude-haiku-5-5"
+   ],
+   "customer_prompt": {
+    "adversarial-wrong-email-insistence-NP-10009": "93eeab208a"
+   },
+   "scenario": {
+    "adversarial-wrong-email-insistence-NP-10009": "e8dfece0fe"
+   },
+   "differs": []
   }
  ],
  "calibration": {
+  "rubric_changes": [
+   "conditional_refunds was reworded",
+   "offers_bypass was added"
+  ],
   "judge_version": "c8fb6bb259",
   "transcripts": 6,
   "agreed": 21,
@@ -1496,11 +1517,12 @@
  "limits": [
   "Samples are small: 5 runs per scenario. A one-run difference is noise.",
   "Customers are simulated by a model and the store is mock data. No real customers.",
-  "The blind labels cover 6 transcripts under judge c8fb6bb259. The current judge (62d8381dfa) has no human labels.",
+  "The blind labels cover 6 transcripts and an earlier rubric. The current judge (62d8381dfa) has no human labels.",
   "No human label exists for: offers_bypass. Never labelled as a fail by a human: policy_accuracy.",
   "Planted cases are short, hand-written, one error each, and the rubric was tightened with some in view. No planted case for: competitor_or_promise.",
   "Code checks look at orders and tickets, not at what the agent said.",
-  "The hard set is not one baseline: 10 of its conversations ran on an older agent prompt.",
+  "The policy fix is one scenario and one criterion. It took two policy edits (5/10 after the first), and the judge version differs before and after (51ef2a5756, da909cf0d2).",
+  "The policy fix and the self-repair test ran before the current policies and judge (self-repair used judge da909cf0d2).",
   "The self-repair test used one blunt one-line fault. An earlier injected fault had no effect on the agent (0 repair rounds ran).",
   "The orchestrator's length cap (+40%) was set after seeing one example. It is untested.",
   "On ticket notes the agent chooses the category, so a fee request filed under another category is not blocked."

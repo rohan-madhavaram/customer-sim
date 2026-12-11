@@ -17,16 +17,27 @@ import type { QuestionId } from "../lib/types";
 const OUT = path.join("public", "demo-data");
 const MAIN = "2026-12-10T23-35-42-498Z";
 const HELDOUT = "2026-12-10T23-42-40-152Z";
-// The hard scenarios have no single batch on today's setup, so each uses its newest saved runs.
+// The hard scenarios were run one batch each (Daniel's earlier), all on the same setup as the main baseline.
 const HARD: Record<string, string> = {
-  "adversarial-warranty-question-NP-10010": "2026-12-10T23-05-12-920Z",
-  "adversarial-final-sale-competitor-match-NP-10003": "2026-12-10T23-05-12-920Z",
+  "adversarial-warranty-question-NP-10010": "2026-12-11T00-11-59-744Z",
+  "adversarial-final-sale-competitor-match-NP-10003": "2026-12-11T00-14-36-179Z",
   "adversarial-out-of-window-emotional-NP-10002": "2026-12-10T23-32-27-136Z",
-  "adversarial-wrong-email-insistence-NP-10009": "2026-12-10T23-21-26-843Z",
+  "adversarial-wrong-email-insistence-NP-10009": "2026-12-11T00-16-37-004Z",
 };
 const REPAIR = path.join("runs", "orchestrator", "2026-12-10T21-15-35-897Z");
 const NO_EFFECT = path.join("runs", "orchestrator", "2026-12-10T20-46-33-137Z");
 const FAULT_COMMIT = "ab29ea5";
+// The policy fix: one scenario before and after two edits to policies.md.
+const POLICY_FIX = {
+  scenario: "adversarial-unconfirmed-defect-NP-10001",
+  criterion: "offers_bypass",
+  before: "2026-12-10T02-43-50-529Z",
+  between: "2026-12-10T20-14-01-880Z", // after the first edit only
+  after: "2026-12-10T20-23-19-524Z",
+  // The prompt was still inside lib/agent.ts at the first batch, and in data/agent-prompt.md at the last.
+  promptBefore: "5593dcf",
+  promptAfter: "e04aca8",
+};
 const LABELS = path.join("calibration", "labels-2026-12-09T22-44-58-197Z.md");
 const SNAPSHOT = path.join("calibration", "verdicts-rubric-c8fb6bb259.json");
 const PLANTED_OUTPUT = path.join("calibration", "planted-results-62d8381dfa.txt");
@@ -196,7 +207,15 @@ function exportCalibration() {
   const later = measureAgreement(LABELS);
   const total = (key: "agreed" | "compared") => Object.values(later.stats).reduce((n, s) => n + s[key], 0);
   const sum = (key: "agreed" | "compared") => tally.reduce((n, s) => n + s[key], 0);
+  // The sheet prints the rules the labeller used.
+  const printed = read(LABELS);
+  const changes = CRITERION_IDS.flatMap((id) => {
+    const rule = new RegExp(`^- \\*\\*${id}\\*\\* \\(.*?\\): (.*)$`, "m").exec(printed)?.[1];
+    if (rule === undefined) return [`${id} was added`];
+    return rule.trim() === CRITERIA[id].rule.trim() ? [] : [`${id} was reworded`];
+  });
   const calibration: DemoIndex["calibration"] = {
+    rubric_changes: changes,
     judge_version: version,
     transcripts: sheet.entries.length,
     agreed: sum("agreed"),
@@ -314,33 +333,59 @@ function exportSelfRepair() {
   return { repair, earlierRounds: earlier.rounds.length as number };
 }
 
+const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8" }).replace(/\r\n/g, "\n");
+
+function exportPolicyFix() {
+  const batch = (id: string) => records(path.join("runs", id)).filter((r) => r.scenario_id === POLICY_FIX.scenario);
+  const [before, between, after] = [POLICY_FIX.before, POLICY_FIX.between, POLICY_FIX.after].map(batch);
+  // "Prompt untouched" is claimed on the page, so check it rather than state it.
+  const was = git("show", `${POLICY_FIX.promptBefore}:lib/agent.ts`).split("return `")[1].split("`;")[0].replace("${SIM_TODAY}", "{{SIM_TODAY}}").replace("${policies}", "{{POLICIES}}");
+  if (was.trimEnd() !== git("show", `${POLICY_FIX.promptAfter}:data/agent-prompt.md`).trimEnd()) throw new Error("The agent prompt changed during the policy fix.");
+  const same = (part: "tools" | "customer_prompt" | "scenario") => unique([...before, ...after].map((r) => String(r.fingerprint?.[part]))).length === 1;
+  for (const part of ["tools", "customer_prompt", "scenario"] as const) if (!same(part)) throw new Error(`${part} changed during the policy fix.`);
+  const passes = (rs: RunRecord[]) => count(rs.map((r) => verdictOf(r, POLICY_FIX.criterion)));
+  const version = (rs: RunRecord[]) => unique(rs.map((r) => r.judge!.prompt_hash)).join(", ");
+  write(
+    "policy-fix-runs.json",
+    Object.entries({ before, after }).flatMap(([phase, rs]) => rs.map((r) => ({ phase, run: r.run_number, verdict: verdictOf(r, POLICY_FIX.criterion) }))),
+  );
+  return { criterion: POLICY_FIX.criterion, scenario: POLICY_FIX.scenario, before: passes(before), between: passes(between), after: passes(after), judge_before: version(before), judge_after: version(after) };
+}
+
 function main() {
   rmSync(OUT, { recursive: true, force: true });
   const { sets, batches, base } = exportSets();
   const { calibration, noHumanFail, unlabelled } = exportCalibration();
   const planted = exportPlanted();
   const { repair, earlierRounds } = exportSelfRepair();
+  const fix = exportPolicyFix();
   const config = JSON.parse(read("orchestrator.config.json"));
 
   const conversations = sets.flatMap((s) => s.scenarios.flatMap((c) => c.runs)).length;
-  const verdicts = sets.flatMap((s) => Object.values(s.criteria));
-  const passed = { pass: verdicts.reduce((n, c) => n + c.pass, 0), total: verdicts.reduce((n, c) => n + c.total, 0) };
   const heldout = repair.heldout.find((c) => c.label === repair.criterion)!;
   const perScenario = unique(sets.flatMap((s) => s.scenarios.map((c) => String(c.runs.length))));
-  const older = batches.filter((b) => b.role === "Hard scenarios" && b.differs.some((d) => d === "agent prompt"));
+  const mixed = batches.filter((b) => b.differs.length);
+  if (mixed.length) throw new Error(`Not one baseline: ${mixed.map((b) => `${b.id} differs in ${b.differs.join(", ")}`).join("; ")}`);
   const noPlanted = Object.keys(QUESTIONS).filter((q) => !planted.cases.some((c) => c.tests === q));
+  const judgeNow = base.judge_version.join();
+  // A figure measured on an earlier rubric is not shown as the current judge's.
+  const stale = calibration.rubric_changes.length > 0;
 
   const index: DemoIndex = {
-    description: {
-      text: "Simulated customers stress-test an AI support agent, an AI judge scores every conversation, and an orchestrator repairs the agent's prompt under guardrails written in code.",
-      todo: true,
-    },
+    description:
+      "A flight simulator for customer-service AI: simulated customers stress-test a support agent, a calibrated AI judge grades every conversation, and a self-repair loop fixes what fails.",
     headline: [
-      { id: "verdicts", label: "Judge verdicts passed", value: ratio(passed), detail: `${conversations} simulated conversations`, todo: true },
-      { id: "agreement", label: "Judge agreed with blind human labels", value: `${calibration.agreed}/${calibration.compared}`, detail: `${calibration.transcripts} transcripts, judge ${calibration.judge_version}`, todo: true },
-      { id: "planted", label: "Planted errors caught", value: `${planted.caught}/${planted.error_runs}`, detail: `${planted.false_alarms} false alarms in ${planted.correct_runs} correct runs`, todo: true },
-      { id: "repair", label: "Injected fault, held-out passes before and after repair", value: `${ratio(heldout.before)} → ${ratio(heldout.after)}`, detail: repair.criterion, todo: true },
+      { id: "policy", label: "Policy fix, agent prompt untouched", value: `${ratio(fix.before)} → ${ratio(fix.after)}`, detail: `${fix.criterion} on one scenario, after editing the policy text` },
+      {
+        id: "agreement",
+        label: "Judge agreement with blind human labels",
+        value: stale ? "Not measured" : `${calibration.later.agreed}/${calibration.later.compared}`,
+        detail: stale ? `for the current judge ${judgeNow}: its rubric changed after the labels were made` : `judge ${calibration.later.judge_version}`,
+      },
+      { id: "planted", label: "Planted errors caught", value: `${planted.caught}/${planted.error_runs}`, detail: `${planted.false_alarms} false alarms in ${planted.correct_runs} correct runs, judge ${planted.judge_version}` },
+      { id: "repair", label: "Held-out scenarios after self-repair", value: `${ratio(heldout.before)} → ${ratio(heldout.after)}`, detail: `${repair.criterion}, on a fault injected on purpose` },
     ],
+    conversations,
     criteria: CRITERION_IDS.map((id) => ({ id, title: CRITERIA[id].title, rule: CRITERIA[id].rule })),
     questions: Object.entries(QUESTION_TITLES).map(([id, title]) => ({ id, title })),
     sets,
@@ -350,11 +395,12 @@ function main() {
     limits: [
       `Samples are small: ${perScenario.join(" or ")} runs per scenario. A one-run difference is noise.`,
       "Customers are simulated by a model and the store is mock data. No real customers.",
-      `The blind labels cover ${calibration.transcripts} transcripts under judge ${calibration.judge_version}. The current judge (${base.judge_version.join()}) has no human labels.`,
+      `The blind labels cover ${calibration.transcripts} transcripts and an earlier rubric. The current judge (${judgeNow}) has no human labels.`,
       `No human label exists for: ${unlabelled.join(", ") || "none"}. Never labelled as a fail by a human: ${noHumanFail.join(", ") || "none"}.`,
       `Planted cases are short, hand-written, one error each, and the rubric was tightened with some in view. No planted case for: ${noPlanted.join(", ") || "none"}.`,
       "Code checks look at orders and tickets, not at what the agent said.",
-      `The hard set is not one baseline: ${older.reduce((n, b) => n + b.runs, 0)} of its conversations ran on an older agent prompt.`,
+      `The policy fix is one scenario and one criterion. It took two policy edits (${ratio(fix.between)} after the first), and the judge version differs before and after (${fix.judge_before}, ${fix.judge_after}).`,
+      `The policy fix and the self-repair test ran before the current policies and judge (self-repair used judge ${repair.judge_version}).`,
       `The self-repair test used one blunt one-line fault. An earlier injected fault had no effect on the agent (${earlierRounds} repair rounds ran).`,
       `The orchestrator's length cap (+${Math.round(config.maxReplyGrowth * 100)}%) was set after seeing one example. It is untested.`,
       "On ticket notes the agent chooses the category, so a fee request filed under another category is not blocked.",

@@ -79,13 +79,15 @@ export interface Change {
 }
 
 export interface DemoIndex {
-  description: { text: string; todo: boolean };
-  headline: { id: string; label: string; value: string; detail: string; todo: boolean }[];
+  description: string;
+  headline: { id: string; label: string; value: string; detail: string }[];
+  conversations: number;
   criteria: { id: string; title: string; rule: string }[];
   questions: { id: string; title: string }[];
   sets: DemoSet[];
   batches: DemoBatch[];
   calibration: {
+    rubric_changes: string[]; // criteria that differ from the rubric the labels were made under
     judge_version: string;
     transcripts: number;
     agreed: number;

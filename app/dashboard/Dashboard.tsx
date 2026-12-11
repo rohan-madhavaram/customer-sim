@@ -6,10 +6,6 @@ import Viewer from "./Viewer";
 const rate = (c?: Count) => (c?.total ? `${c.pass}/${c.total} (${Math.round((100 * c.pass) / c.total)}%)` : "n/a");
 const short = (batch: string) => batch.replace(/^\d{4}-/, "").replace(/-\d{3}Z$/, "");
 
-function Todo() {
-  return <span className="ml-2 rounded bg-amber-200 px-1 text-xs font-semibold text-black">TODO</span>;
-}
-
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
     <section id={id} className="space-y-4 border-t border-current/20 pt-6">
@@ -51,17 +47,11 @@ function Header({ data }: { data: DemoIndex }) {
   return (
     <header className="space-y-4">
       <h1 className="text-2xl font-semibold">Support agent simulator</h1>
-      <p>
-        {data.description.text}
-        {data.description.todo && <Todo />}
-      </p>
+      <p className="text-lg">{data.description}</p>
       <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {data.headline.map((h) => (
           <div key={h.id} data-headline={h.id} className="rounded border border-current/20 p-3">
-            <dt className="text-sm">
-              {h.label}
-              {h.todo && <Todo />}
-            </dt>
+            <dt className="text-sm">{h.label}</dt>
             <dd className="text-2xl font-semibold">{h.value}</dd>
             <dd className="text-xs opacity-70">{h.detail}</dd>
           </div>
@@ -75,7 +65,7 @@ function Results({ data }: { data: DemoIndex }) {
   const names = [...data.criteria.map((c) => ({ id: c.id, title: c.title, from: "criteria" as const })), ...data.questions.map((q) => ({ ...q, from: "questions" as const }))];
   return (
     <Section id="results" title="Results">
-      <p className="text-sm">Runs passed out of runs where the criterion applied.</p>
+      <p className="text-sm">Runs passed out of runs where the criterion applied, over {data.conversations} conversations on one setup.</p>
       <Table
         head={["Criterion", ...data.sets.map((s) => s.name)]}
         rows={[
@@ -124,6 +114,9 @@ function Trust({ data }: { data: DemoIndex }) {
   return (
     <Section id="trust" title="Can the judge be trusted?">
       <h3 className="font-semibold">Calibration against blind human labels</h3>
+      {cal.rubric_changes.length > 0 && (
+        <p className="rounded bg-amber-200 p-2 text-sm text-black">These figures are for an earlier rubric, not the current judge. Since the labels: {cal.rubric_changes.join("; ")}.</p>
+      )}
       <p className="text-sm">
         The judge agreed on {cal.agreed}/{cal.compared} verdicts across {cal.transcripts} transcripts labelled before it ran (judge {cal.judge_version}). Re-judged under {cal.later.judge_version}: {cal.later.agreed}/{cal.later.compared}.
       </p>

@@ -363,3 +363,9 @@ Agent prompt `5e98d91b61`, tools `4cf22fad3a`, judge `62d8381dfa`, 5 runs per sc
 - Characters rose 23%, from more turns (mostly refund splitting and James), not longer replies.
 - The judge, policies, tools and James's check all changed between the two main batches, so a difference cannot be put down to one of them.
 - **No earlier held-out baseline exists for `master`.** The one saved from batch `20-46-33` ran on the first injected fault.
+
+## Hard set on one setup, and the calibration figure (2026-12-10)
+
+- Warranty, final sale and wrong email rerun 5 times each (batches `00-11-59`, `00-14-36`, `00-16-37`), same setup as the main and held-out baseline. 19/20 hard-set runs now pass every check.
+- **One new failure** (warranty, run 1): the agent said return shipping on a defect is free "once the warehouse confirms it". For this loyalty member it is free regardless. An earlier batch passed 5/5.
+- **The current judge has no agreement figure.** Since the blind labels, `conditional_refunds` was reworded and `offers_bypass` added, so neither 21/22 nor 20/22 describes it. Re-labelling a fresh batch would fix this.

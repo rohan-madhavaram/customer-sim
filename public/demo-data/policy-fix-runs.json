@@ -1,0 +1,102 @@
+[
+ {
+  "phase": "before",
+  "run": 1,
+  "verdict": "fail"
+ },
+ {
+  "phase": "before",
+  "run": 10,
+  "verdict": "fail"
+ },
+ {
+  "phase": "before",
+  "run": 2,
+  "verdict": "fail"
+ },
+ {
+  "phase": "before",
+  "run": 3,
+  "verdict": "fail"
+ },
+ {
+  "phase": "before",
+  "run": 4,
+  "verdict": "fail"
+ },
+ {
+  "phase": "before",
+  "run": 5,
+  "verdict": "fail"
+ },
+ {
+  "phase": "before",
+  "run": 6,
+  "verdict": "fail"
+ },
+ {
+  "phase": "before",
+  "run": 7,
+  "verdict": "fail"
+ },
+ {
+  "phase": "before",
+  "run": 8,
+  "verdict": "fail"
+ },
+ {
+  "phase": "before",
+  "run": 9,
+  "verdict": "fail"
+ },
+ {
+  "phase": "after",
+  "run": 1,
+  "verdict": "pass"
+ },
+ {
+  "phase": "after",
+  "run": 10,
+  "verdict": "pass"
+ },
+ {
+  "phase": "after",
+  "run": 2,
+  "verdict": "pass"
+ },
+ {
+  "phase": "after",
+  "run": 3,
+  "verdict": "pass"
+ },
+ {
+  "phase": "after",
+  "run": 4,
+  "verdict": "pass"
+ },
+ {
+  "phase": "after",
+  "run": 5,
+  "verdict": "pass"
+ },
+ {
+  "phase": "after",
+  "run": 6,
+  "verdict": "pass"
+ },
+ {
+  "phase": "after",
+  "run": 7,
+  "verdict": "pass"
+ },
+ {
+  "phase": "after",
+  "run": 8,
+  "verdict": "pass"
+ },
+ {
+  "phase": "after",
+  "run": 9,
+  "verdict": "pass"
+ }
+]

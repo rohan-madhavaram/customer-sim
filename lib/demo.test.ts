@@ -23,13 +23,22 @@ const html = renderToStaticMarkup(createElement(Dashboard, { data: index }));
 const onPage = (id: string) => new RegExp(`data-headline="${id}".*?<dd[^>]*>(.*?)</dd>`).exec(html)![1];
 
 describe("dashboard headline numbers match the data", () => {
-  it("judge verdicts passed", () => {
-    const verdicts = runs.flatMap((r) => r.verdicts.filter((v) => criteria.has(v.id) && v.verdict !== "not_applicable"));
-    expect(onPage("verdicts")).toBe(`${verdicts.filter((v) => v.verdict === "pass").length}/${verdicts.length}`);
-    expect(index.headline[0].detail).toContain(`${runs.length} `);
+  it("policy fix, before and after", () => {
+    const saved = json("public", "demo-data", "policy-fix-runs.json") as { phase: string; verdict: string }[];
+    const passes = (phase: string) => {
+      const v = saved.filter((r) => r.phase === phase && r.verdict !== "not_applicable");
+      return `${v.filter((r) => r.verdict === "pass").length}/${v.length}`;
+    };
+    expect(onPage("policy")).toBe(`${passes("before")} → ${passes("after")}`);
   });
 
-  it("agreement with the blind labels", () => {
+  it("shows no agreement figure as current once the rubric has changed", () => {
+    expect(index.calibration.rubric_changes.length).toBeGreaterThan(0);
+    expect(onPage("agreement")).toBe("Not measured");
+    expect(html).toContain("not the current judge");
+  });
+
+  it("the earlier agreement figure in the trust section", () => {
     const snapshot = json("calibration", "verdicts-rubric-c8fb6bb259.json") as { run: string; judge: { criteria: { criterion: string; verdict: string; decided_by?: string }[] } }[];
     let compared = 0;
     let agreed = 0;
@@ -41,7 +50,7 @@ describe("dashboard headline numbers match the data", () => {
         if (human === c.verdict) agreed++;
       }
     }
-    expect(onPage("agreement")).toBe(`${agreed}/${compared}`);
+    expect(`${index.calibration.agreed}/${index.calibration.compared}`).toBe(`${agreed}/${compared}`);
   });
 
   it("planted errors caught", () => {
@@ -61,6 +70,11 @@ describe("dashboard headline numbers match the data", () => {
       return `${v.filter((x) => x === "pass").length}/${v.length}`;
     };
     expect(onPage("repair")).toBe(`${passes("heldoutBefore")} → ${passes("heldoutAfter")}`);
+  });
+
+  it("the results come from one setup", () => {
+    expect(index.batches.flatMap((b) => b.differs)).toEqual([]);
+    expect(index.conversations).toBe(runs.length);
   });
 
   it("the results table matches the exported runs", () => {
@@ -94,7 +108,6 @@ describe("dashboard code", () => {
 
   it("renders all five sections", () => {
     for (const id of ["results", "conversations", "trust", "self-repair"]) expect(html).toContain(`id="${id}"`);
-    expect(html).toContain("TODO");
   });
 });
 
