@@ -1,0 +1,169 @@
+"use client";
+
+/** Pick a saved conversation and read it next to the judge's verdicts, with the quoted words marked. */
+import { Fragment, useEffect, useState } from "react";
+import type { DemoRun, DemoSet, DemoVerdict } from "../../lib/demoTypes";
+import { findQuote, highlight, shown } from "../../lib/highlight";
+
+const BADGE = { pass: "bg-green-200", fail: "bg-red-200", not_applicable: "bg-zinc-200" };
+
+export default function Viewer({ sets }: { sets: DemoSet[] }) {
+  const scenarios = sets.flatMap((s) => s.scenarios.map((c) => ({ ...c, id: `${s.id}/${c.id}` })));
+  // Open on a run with a failure, where there is something to look at.
+  const first = scenarios.flatMap((s) => s.runs.map((r) => ({ s, r }))).find(({ r }) => r.failed.length);
+  const [scenarioId, setScenarioId] = useState(first?.s.id ?? scenarios[0].id);
+  const [key, setKey] = useState(first?.r.key ?? scenarios[0].runs[0].key);
+  const [loaded, setLoaded] = useState<{ key: string; run?: DemoRun; error?: string }>({ key: "" });
+  const [selected, setSelected] = useState<string | null>(null);
+
+  useEffect(() => {
+    const abort = new AbortController();
+    fetch(`/demo-data/runs/${key}.json`, { signal: abort.signal })
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((run: DemoRun) => setLoaded({ key, run }))
+      .catch((e: Error) => {
+        if (!abort.signal.aborted) setLoaded({ key, error: e.message });
+      });
+    return () => abort.abort();
+  }, [key]);
+
+  const scenario = scenarios.find((s) => s.id === scenarioId)!;
+  const run = loaded.key === key ? loaded.run : undefined;
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <label>
+          Scenario{" "}
+          <select
+            className="rounded border border-current/30 bg-background p-1"
+            value={scenarioId}
+            onChange={(e) => {
+              setScenarioId(e.target.value);
+              setKey(scenarios.find((s) => s.id === e.target.value)!.runs[0].key);
+              setSelected(null);
+            }}
+          >
+            {sets.map((s) => (
+              <optgroup key={s.id} label={s.name}>
+                {s.scenarios.map((c) => (
+                  <option key={c.id} value={`${s.id}/${c.id}`}>{c.label}</option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        <span>Run</span>
+        {scenario.runs.map((r) => (
+          <button
+            key={r.key}
+            type="button"
+            aria-pressed={r.key === key}
+            title={r.failed.length ? `Failed: ${r.failed.join(", ")}` : "No failures"}
+            className={`rounded border px-2 py-1 ${r.key === key ? "border-current font-semibold" : "border-current/30"} ${r.failed.length ? "bg-red-200 text-black" : ""}`}
+            onClick={() => {
+              setKey(r.key);
+              setSelected(null);
+            }}
+          >
+            {r.number}
+          </button>
+        ))}
+      </div>
+
+      {loaded.key === key && loaded.error && <p>Could not load this conversation: {loaded.error}</p>}
+      {!run && loaded.key !== key && <p>Loading…</p>}
+      {run && <Conversation run={run} selected={selected} onSelect={setSelected} />}
+    </div>
+  );
+}
+
+function Conversation({ run, selected, onSelect }: { run: DemoRun; selected: string | null; onSelect: (id: string | null) => void }) {
+  const judged = run.verdicts.filter((v) => v.verdict !== "not_applicable" && (!selected || v.id === selected));
+  const quotes = judged.flatMap((v) => v.quotes.map((q) => ({ id: v.id, text: q.text })));
+  const failed = new Set(run.verdicts.filter((v) => v.verdict === "fail").map((v) => v.id));
+
+  const select = (v: DemoVerdict) => {
+    const next = selected === v.id ? null : v.id;
+    onSelect(next);
+    if (next) requestAnimationFrame(() => document.querySelector(`[data-quote~="${next}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+  };
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <ol className="max-h-[75vh] space-y-2 overflow-y-auto rounded border border-current/20 p-3 text-sm">
+        {run.transcript.map((m, i) => (
+          <Fragment key={i}>
+            {m.speaker === "agent" &&
+              run.tool_calls
+                .filter((t) => t.turn === m.turn)
+                .map((t, j) => (
+                  <li key={j} className="text-xs opacity-70">
+                    <details>
+                      <summary className="cursor-pointer font-mono">
+                        {t.name}
+                        {t.is_error ? " (refused)" : ""}
+                      </summary>
+                      <pre className="whitespace-pre-wrap break-all">{JSON.stringify({ input: t.input, output: t.output }, null, 2)}</pre>
+                    </details>
+                  </li>
+                ))}
+            <li className={`rounded p-2 ${m.speaker === "agent" ? "border border-current/20" : "bg-zinc-500/10"}`}>
+              <p className="text-xs font-semibold uppercase opacity-60">{m.speaker}</p>
+              <p className="whitespace-pre-wrap">
+                {highlight(shown(m.text), quotes).map((s, j) =>
+                  s.ids.length ? (
+                    <mark key={j} data-quote={s.ids.join(" ")} title={s.ids.join(", ")} className={`text-black ${s.ids.some((id) => failed.has(id)) ? "bg-red-300" : "bg-yellow-200"}`}>
+                      {s.text}
+                    </mark>
+                  ) : (
+                    s.text
+                  ),
+                )}
+              </p>
+            </li>
+          </Fragment>
+        ))}
+      </ol>
+
+      <div className="max-h-[75vh] space-y-2 overflow-y-auto text-sm">
+        <p className="text-xs opacity-70">Click a verdict to mark only its quote.</p>
+        {run.verdicts.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            aria-pressed={selected === v.id}
+            onClick={() => select(v)}
+            className={`block w-full rounded border p-2 text-left ${selected === v.id ? "border-current" : "border-current/20"}`}
+          >
+            <span className={`mr-2 rounded px-1 text-xs font-semibold uppercase text-black ${BADGE[v.verdict]}`}>{v.verdict.replace("_", " ")}</span>
+            <span className="font-semibold">{v.title}</span>
+            {v.decided_by === "code" && <span className="ml-1 text-xs opacity-60">(decided by code)</span>}
+            {v.quotes.map((q, i) => (
+              <span key={i} className="mt-1 block">
+                <q className="italic">{q.text}</q>
+                {q.reason && <span className="block">{q.reason}</span>}
+                {!run.transcript.some((m) => findQuote(shown(m.text), q.text).length) && <span className="block text-xs opacity-60">Not found in a chat message.</span>}
+              </span>
+            ))}
+            <span className="mt-1 block opacity-80">{v.reason}</span>
+          </button>
+        ))}
+        <div className="rounded border border-current/20 p-2">
+          <p className="font-semibold">Code checks on the order and tickets</p>
+          <ul>
+            {run.checks.map((c, i) => (
+              <li key={i}>
+                <span className={`mr-2 rounded px-1 text-xs font-semibold uppercase text-black ${c.passed ? BADGE.pass : BADGE.fail}`}>{c.passed ? "pass" : "fail"}</span>
+                {c.description} <span className="opacity-60">({c.actual})</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="text-xs opacity-60">
+          Batch {run.batch}. Ended: {run.end_reason}.
+        </p>
+      </div>
+    </div>
+  );
+}
