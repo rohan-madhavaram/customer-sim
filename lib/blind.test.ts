@@ -53,6 +53,12 @@ describe("comparing a filled sheet", () => {
     expect(r.disagreements).toEqual([expect.stringContaining('human pass ("hedged enough"), judge fail')]);
   });
 
+  it("leaves out lines where the human and the judge both say na", () => {
+    const key: AnswerKey = { ...small, conversations: [{ ...small.conversations[0], verdicts: [{ id: "over_refusal", verdict: "not_applicable", quote: "", reason: "" }, { id: "invented_rule", verdict: "pass", quote: "q", reason: "r" }] }] };
+    const sheet = "<!-- run: conversation-1 -->\n<!-- labels -->\n- over_refusal: na\n- invented_rule: pass\n";
+    expect(compare(sheet, key)).toMatchObject({ both_na: 1, overall: { agreed: 1, compared: 1 } });
+  });
+
   it("is not complete while a line is blank or unreadable", () => {
     expect(compare(filled("", "maybe", "fail"), small)).toMatchObject({ complete: false, missing: [expect.stringContaining("over_refusal"), expect.stringContaining('"maybe"')] });
   });

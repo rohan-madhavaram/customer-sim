@@ -39,6 +39,14 @@ describe("dashboard headline numbers match the data", () => {
     expect(html).toContain("not the current judge"); // the older figures stay marked as older
   });
 
+  it("the one-liner says calibrated only at 90% agreement or more", () => {
+    const result = compare(text(SHEET), json(ANSWER_KEY) as AnswerKey);
+    const calibrated = result.complete && result.overall.agreed / result.overall.compared >= 0.9;
+    expect(index.description.includes("a calibrated AI judge")).toBe(calibrated);
+    expect(index.description.includes("an AI judge, checked against planted errors and human grading")).toBe(!calibrated);
+    expect(index.headline.find((h) => h.id === "agreement")!.detail).toContain(`${result.overall.compared} verdicts`);
+  });
+
   it("the earlier agreement figure in the trust section", () => {
     const snapshot = json("calibration", "verdicts-rubric-c8fb6bb259.json") as { run: string; judge: { criteria: { criterion: string; verdict: string; decided_by?: string }[] } }[];
     let compared = 0;

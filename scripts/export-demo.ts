@@ -384,15 +384,17 @@ function main() {
   };
 
   const index: DemoIndex = {
-    description:
-      "A flight simulator for customer-service AI: simulated customers stress-test a support agent, an AI judge, checked against planted errors and human grading, grades every conversation, and a self-repair loop fixes what fails.",
+    // "Calibrated" only once a finished blind check reaches 90% agreement.
+    description: `A flight simulator for customer-service AI: simulated customers stress-test a support agent, ${
+      human.result && human.result.overall.agreed / human.result.overall.compared >= 0.9 ? "a calibrated AI judge" : "an AI judge, checked against planted errors and human grading,"
+    } grades every conversation, and a self-repair loop fixes what fails.`,
     headline: [
       { id: "policy", label: "Worst failure in one scenario: fixed by two policy edits, agent prompt untouched", value: `${ratio(fix.before)} → ${ratio(fix.after)}`, detail: `${fix.criterion}, runs of ${fix.dates}` },
       {
         id: "agreement",
         label: "Judge agreement with blind human labels",
         value: human.result ? `${human.result.overall.agreed}/${human.result.overall.compared}` : "Human check in progress",
-        detail: human.result ? `${human.conversations} conversations, judge ${judgeNow}` : `${human.conversations} conversations being graded blind, judge ${judgeNow}`,
+        detail: human.result ? `${human.result.overall.compared} verdicts on ${human.conversations} conversations, judge ${judgeNow}` : `${human.conversations} conversations being graded blind, judge ${judgeNow}`,
       },
       { id: "planted", label: "Planted errors caught", value: `${planted.caught}/${planted.error_runs}`, detail: `${planted.false_alarms} false alarms in ${planted.correct_runs} correct runs, judge ${planted.judge_version}` },
       { id: "repair", label: "Held-out scenarios after self-repair", value: `${ratio(heldout.before)} → ${ratio(heldout.after)}`, detail: `${repair.criterion}, on a fault injected on purpose` },

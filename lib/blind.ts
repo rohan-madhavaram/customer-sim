@@ -90,9 +90,12 @@ export function compare(sheet: string, key: AnswerKey) {
       else results.push({ entry, id: judge.id, human: found[1], note: raw.replace(found[0], "").replace(/^[\s,.:;-]+/, ""), judge });
     }
   }
+  const bothNa = results.filter((r) => r.human === "not_applicable" && r.judge.verdict === "not_applicable").length;
+  results.splice(0, results.length, ...results.filter((r) => !(r.human === "not_applicable" && r.judge.verdict === "not_applicable")));
   const tally = (rs: typeof results) => ({ agreed: rs.filter((r) => r.human === r.judge.verdict).length, compared: rs.length });
   return {
     complete: missing.length === 0,
+    both_na: bothNa,
     missing,
     overall: tally(results),
     blind_only: tally(results.filter((r) => !r.entry.known_to_labeller)),
