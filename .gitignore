@@ -42,6 +42,3 @@ next-env.d.ts
 
 # simulator run records
 /runs/
-
-# calibration answer keys (they hold the grader's verdicts; never publish)
-/calibration/*answer-key*

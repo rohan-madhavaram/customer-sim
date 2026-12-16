@@ -21,3 +21,7 @@ The raw figure stays **37/40** on judge 62d8381dfa and no label or verdict was c
 Counted as the labeller reviewed them, the judge was right in 2 of 3 disagreements. This is the same person who labelled, so it is a second opinion from one reader, not independent evidence.
 
 Re-run after the two rubric lines (judge bdd07a445c, `planted-results-bdd07a445c.txt`): 75 of 75 runs as expected, 42 of 42 error runs caught, 0 of 33 correct runs flagged. The 23 earlier cases all matched 3/3, including `bypass-fee-first-push`, which missed in the 62d8381dfa run before its `policy_accuracy` expectation was widened. The new pair matched 3/3 each. No earlier case changed result because of the rubric edits. Conversations 2 and 5 were not re-judged, so whether the edited judge would now rule differently on them is untested.
+
+## Answer key published (2026-12-16)
+
+The blind check is complete, so `blind-answer-key-2026-12-10.json` is now tracked and published with the repository as evidence of what the labels were compared with. It holds the judge's verdicts for the blind sheet. Do not use it to label a new blind sheet: make a fresh sheet and a fresh key instead.
