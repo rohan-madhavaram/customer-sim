@@ -64,20 +64,26 @@ export default function Viewer({ sets, titles, startKey }: { sets: DemoSet[]; ti
           </select>
         </label>
         <span>Run</span>
+        <span className="flex flex-wrap items-center gap-x-1 text-sm text-muted">
+          <span aria-hidden className="text-ok">{"\u25CF"}</span> teal = all rules followed &middot; <span aria-hidden className="text-bad">{"\u25CF"}</span> red = a rule was broken
+        </span>
         {scenario.runs.map((r) => (
-          <button
-            key={r.key}
-            type="button"
-            aria-pressed={r.key === key}
-            title={r.failed.length ? `Failed: ${r.failed.map((f) => titles[f] ?? f).join(", ")}` : "No failures"}
-            className={`min-h-10 min-w-10 rounded-lg border px-3 ${r.key === key ? "border-2 border-accent font-semibold" : "border-line"} ${r.failed.length ? "bg-fail text-fail-fg" : ""}`}
-            onClick={() => {
-              setKey(r.key);
-              setSelected(null);
-            }}
-          >
-            {r.number}
-          </button>
+          <div key={r.key} className="flex flex-col items-center gap-1">
+            <button
+              type="button"
+              aria-pressed={r.key === key}
+              aria-label={`Run ${r.number}, ${r.failed.length ? "a rule was broken" : "all rules followed"}`}
+              title={r.failed.length ? `Broken: ${r.failed.map((f) => titles[f] ?? f).join(", ")}` : "All rules followed"}
+              className={`min-h-10 min-w-10 rounded-lg border px-3 outline-offset-2 focus-visible:outline-2 focus-visible:outline-foreground ${r.key === key ? "border-accent bg-accent font-semibold text-background" : "border-line bg-card"}`}
+              onClick={() => {
+                setKey(r.key);
+                setSelected(null);
+              }}
+            >
+              {r.number}
+            </button>
+            <span aria-hidden data-run-dot={r.failed.length ? "broken" : "ok"} className={`h-2 w-2 rounded-full ${r.failed.length ? "bg-bad" : "bg-ok"}`} />
+          </div>
         ))}
       </div>
 

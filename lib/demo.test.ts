@@ -286,6 +286,13 @@ describe("story layer and plain English", () => {
     expect(html).toContain(`value="main/${tom.id}"`);
     expect(html).toMatch(/aria-pressed="true"[^>]*>2<\/button>/);
     expect(visible).toContain("Click a verdict to see the exact sentence it's based on.");
+    expect(visible).toContain("teal = all rules followed");
+    expect(visible).toContain("red = a rule was broken");
+    const runDots = [...html.matchAll(/data-run-dot="(\w+)"/g)].map((m) => m[1]);
+    const expected = tom.runs.map((r) => (r.failed.length ? "broken" : "ok"));
+    expect(runDots.slice(0, tom.runs.length)).toEqual(expected);
+    expect(html).toMatch(/aria-pressed="true"[^>]*class="[^"]*bg-accent/);
+    expect(html).toMatch(/class="h-2 w-2 rounded-full bg-ok"/); // filled dots use the all-passed teal
   });
 });
 

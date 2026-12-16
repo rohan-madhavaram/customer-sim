@@ -130,7 +130,7 @@ function Dots({ agreed, total, name }: { agreed: number; total: number; name: st
   return (
     <div role="img" aria-label={`${name}: ${agreed} of ${total}`} className="flex flex-wrap gap-1">
       {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={`h-2 w-2 rounded-full ${i < agreed ? "bg-foreground/70" : "border-2 border-warn"}`} />
+        <span key={i} className={`h-2 w-2 rounded-full ${i < agreed ? "bg-ok" : "border-2 border-warn"}`} />
       ))}
     </div>
   );
