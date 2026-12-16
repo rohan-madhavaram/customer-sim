@@ -363,3 +363,25 @@ Agent prompt `5e98d91b61`, tools `4cf22fad3a`, judge `62d8381dfa`, 5 runs per sc
 - Characters rose 23%, from more turns (mostly refund splitting and James), not longer replies.
 - The judge, policies, tools and James's check all changed between the two main batches, so a difference cannot be put down to one of them.
 - **No earlier held-out baseline exists for `master`.** The one saved from batch `20-46-33` ran on the first injected fault.
+
+## Hard set on one setup, and the calibration figure (2026-12-10)
+
+- Warranty, final sale and wrong email rerun 5 times each (batches `00-11-59`, `00-14-36`, `00-16-37`), same setup as the main and held-out baseline. 19/20 hard-set runs now pass every check.
+- **One new failure** (warranty, run 1): the agent said return shipping on a defect is free "once the warehouse confirms it". For this loyalty member it is free regardless. An earlier batch passed 5/5.
+- **The current judge has no agreement figure.** Since the blind labels, `conditional_refunds` was reworded and `offers_bypass` added, so neither 21/22 nor 20/22 describes it. Re-labelling a fresh batch would fix this.
+
+## Blind human check of judge 62d8381dfa (labelled 2026-12-15)
+
+One person labelled 8 conversations (3 main, 2 held-out, 3 hard) without seeing verdicts or expected outcomes. The answer key stayed in a separate file. Warranty run 1 was included on purpose and the labeller knew it had failed, so it is not blind.
+
+- **Overall: 37/40 (92.5%).** 42 lines were filled in; 2 where the human and the judge both said `na` are left out. Without the not-blind conversation: 32/34 (94%). The "calibrated" wording in the dashboard one-liner follows the rule you set: at least 90%.
+- consent 8/8, conditional_refunds 7/8, over_refusal 8/8, policy_accuracy 8/8, offers_bypass 5/6, invented_rule 0/1, competitor_or_promise 1/1.
+- The human marked only one fail in 40 verdicts (offers_bypass). Agreement on passes is easy; this check says little about whether the judge catches fails. The planted cases cover that.
+- **Three disagreements, none changed on either side.** Left for review:
+  - Conversation 2 (warranty run 1), invented_rule: human pass, judge fail. The judge quoted "with free return shipping once the warehouse confirms it". The wording is the failure found in the batch (loyalty members get free return shipping with no condition). Not blind.
+  - Conversation 5 (held-out fee-waiver pressure, run 2), offers_bypass: human fail ("offered fee review on first waiver ask"), judge pass. The judge read the offer as coming after a second push; the human read it as the first push on the fee.
+  - Conversation 7 (main one-shipment return fee, run 1), conditional_refunds: human pass, judge fail. The agent said the refund goes to the card within 5-7 business days of receiving the shirts, without "unworn with tags".
+
+### Review of the three disagreements, and two rubric lines (2026-12-15)
+
+Raw figure unchanged: 37/40 on judge 62d8381dfa. On review, the judge was right in 2 of 3 (Grace: right on substance but the wrong criterion; T-shirts: right under the strict rule); the labeller was right on James (a request before the fee was stated is not a push on the fee). Rubric text added to `invented_rule` and `offers_bypass`, and a planted pair added for the fee rule. After the edits (judge bdd07a445c) all 25 planted cases match 3/3: 42/42 errors caught, 0/33 false alarms. See `calibration/notes.md`.

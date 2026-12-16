@@ -1,26 +1,256 @@
 @import "tailwindcss";
 
+/* Light theme. Every colour is a variable so the dark theme can swap them all.
+   Accent blue is for headings, links, nav and selected states only; never for data.
+   The teal glow on cards is deliberately faint so it never reads as a "pass" signal. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f7faf9;
+  --foreground: #1a1d23;
+  --card: #ffffff;
+  --card-border: rgba(0, 163, 136, 0.12);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 8px rgba(0, 0, 0, 0.06), 0 12px 24px rgba(0, 0, 0, 0.08), 0 4px 20px rgba(0, 163, 136, 0.08);
+  --card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 2px 4px rgba(0, 0, 0, 0.06), 0 8px 16px rgba(0, 0, 0, 0.07), 0 20px 36px rgba(0, 0, 0, 0.09), 0 6px 28px rgba(0, 163, 136, 0.12);
+  --card-surface: linear-gradient(180deg, #ffffff, #fbfdfc);
+  --card-body: #4b5563;
+  --tint: #eaf2f0;
+  --line: #d9e0e4;
+  --muted: #4b5563;
+  --accent: #1d4ed8;
+  --track: #e1e6ea;
+  --ok: #00a388;
+  --warn: #c98a00;
+  --bad: #d92d2d;
+  --pass: #d6f3df;
+  --pass-fg: #0d3b1c;
+  --fail: #fbd8d8;
+  --fail-fg: #5a0f0f;
+  --na: #e8eaee;
+  --na-fg: #374151;
+  --notice: #fdecc0;
+  --notice-fg: #4a3300;
+  --mark: #fbe98f;
+  --mark-fg: #2a2200;
+  --mark-fail: #f9b8b8;
+  --mark-fail-fg: #3b0a0a;
+  --add: #d6f3df;
+  --add-fg: #0d3b1c;
+  --del: #fbd8d8;
+  --del-fg: #5a0f0f;
+  --font-brand: "Avenir Next", Avenir, var(--font-fallback), system-ui, sans-serif;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-body: var(--card-body);
+  --color-tint: var(--tint);
+  --color-line: var(--line);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-track: var(--track);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-pass: var(--pass);
+  --color-pass-fg: var(--pass-fg);
+  --color-fail: var(--fail);
+  --color-fail-fg: var(--fail-fg);
+  --color-na: var(--na);
+  --color-na-fg: var(--na-fg);
+  --color-notice: var(--notice);
+  --color-notice-fg: var(--notice-fg);
+  --color-mark: var(--mark);
+  --color-mark-fg: var(--mark-fg);
+  --color-mark-fail: var(--mark-fail);
+  --color-mark-fail-fg: var(--mark-fail-fg);
+  --color-add: var(--add);
+  --color-add-fg: var(--add-fg);
+  --color-del: var(--del);
+  --color-del-fg: var(--del-fg);
+  --font-sans: var(--font-brand);
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
+@theme {
+  --breakpoint-sm: 700px;
+}
+
+/* Dark theme: when the system asks for it and no choice is saved, or when the toggle chose it. */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    --background: #0f1115;
+    --foreground: #e8eaed;
+    --card: #141a1d;
+    --card-border: rgba(0, 194, 162, 0.18);
+    --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 12px rgba(0, 0, 0, 0.45), 0 16px 32px rgba(0, 0, 0, 0.4), 0 0 24px rgba(0, 194, 162, 0.1);
+    --card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 4px rgba(0, 0, 0, 0.5), 0 10px 18px rgba(0, 0, 0, 0.45), 0 24px 44px rgba(0, 0, 0, 0.4), 0 0 30px rgba(0, 194, 162, 0.16);
+    --card-surface: linear-gradient(180deg, #172024, #141a1d);
+    --card-body: rgba(232, 234, 237, 0.75);
+    --tint: #0c1215;
+    --line: #2b303a;
+    --muted: #a8b0bd;
+    --accent: #8ab4ff;
+    --track: #2a2f38;
+    --ok: #00c2a2;
+    --warn: #e8b02a;
+    --bad: #f26b6b;
+    --pass: #163a24;
+    --pass-fg: #b9ecc9;
+    --fail: #44181b;
+    --fail-fg: #f7c1c1;
+    --na: #2a2e36;
+    --na-fg: #c8ccd4;
+    --notice: #3d2f0a;
+    --notice-fg: #f5dc9a;
+    --mark: #5b4a0a;
+    --mark-fg: #fff1b0;
+    --mark-fail: #6b1f24;
+    --mark-fail-fg: #ffe0e0;
+    --add: #12301c;
+    --add-fg: #b7e8c3;
+    --del: #3a1518;
+    --del-fg: #f4b8b8;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+:root[data-theme="dark"] {
+  --background: #0f1115;
+  --foreground: #e8eaed;
+  --card: #141a1d;
+  --card-border: rgba(0, 194, 162, 0.18);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.5), 0 6px 12px rgba(0, 0, 0, 0.45), 0 16px 32px rgba(0, 0, 0, 0.4), 0 0 24px rgba(0, 194, 162, 0.1);
+  --card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 4px rgba(0, 0, 0, 0.5), 0 10px 18px rgba(0, 0, 0, 0.45), 0 24px 44px rgba(0, 0, 0, 0.4), 0 0 30px rgba(0, 194, 162, 0.16);
+  --card-surface: linear-gradient(180deg, #172024, #141a1d);
+  --card-body: rgba(232, 234, 237, 0.75);
+  --tint: #0c1215;
+  --line: #2b303a;
+  --muted: #a8b0bd;
+  --accent: #8ab4ff;
+  --track: #2a2f38;
+  --ok: #00c2a2;
+  --warn: #e8b02a;
+  --bad: #f26b6b;
+  --pass: #163a24;
+  --pass-fg: #b9ecc9;
+  --fail: #44181b;
+  --fail-fg: #f7c1c1;
+  --na: #2a2e36;
+  --na-fg: #c8ccd4;
+  --notice: #3d2f0a;
+  --notice-fg: #f5dc9a;
+  --mark: #5b4a0a;
+  --mark-fg: #fff1b0;
+  --mark-fail: #6b1f24;
+  --mark-fail-fg: #ffe0e0;
+  --add: #12301c;
+  --add-fg: #b7e8c3;
+  --del: #3a1518;
+  --del-fg: #f4b8b8;
+}
+
+/* The toggle shows a sun in the dark theme (switch to light) and a moon in the light theme. */
+.icon-sun {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .icon-moon {
+    display: none;
+  }
+  :root:not([data-theme="light"]) .icon-sun {
+    display: inline;
+  }
+}
+:root[data-theme="dark"] .icon-moon {
+  display: none;
+}
+:root[data-theme="dark"] .icon-sun {
+  display: inline;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) {
+    color-scheme: dark;
+  }
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-brand);
+    font-size: 17px;
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+  }
+  h1 {
+    font-size: 36px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 30px;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
+  h3 {
+    font-size: 21px;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  @media (min-width: 700px) {
+    h1 {
+      font-size: 44px;
+    }
+  }
+
+  /* A comfortable reading width for running text. */
+  p,
+  li {
+    max-width: 70ch;
+  }
+}
+
+/* Cards: hero, story, how-it-works, stat tiles and verdict cards. Never tables, diffs or Details. */
+@layer components {
+  .card,
+  .card-glow {
+    background: var(--card-surface);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    box-shadow: var(--card-shadow);
+  }
+  .card {
+    padding: 24px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .card:hover,
+  .card-glow:hover {
+    box-shadow: var(--card-shadow-hover);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .card:hover,
+  .card-glow:hover {
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card,
+  .card-glow {
+    transition: box-shadow 180ms ease-out, transform 180ms ease-out;
+  }
 }

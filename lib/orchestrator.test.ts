@@ -1,7 +1,7 @@
 import { rmSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { PROMPT_FILE, readText, TOOLS_FILE } from "./agentText";
 import { cellKey, decide, DEFAULT_CONFIG, pickTarget, stopReason, type Cell, type Config, heldoutBacks } from "./decide";
 import { planSlots } from "./generator";
@@ -12,6 +12,9 @@ import { loadOrders } from "./orders";
 import { checkProposal, type ProposalContext, type Texts } from "./proposal";
 import { loadScenarios } from "./scenarios";
 import { cliFailure, isServiceError } from "./serviceErrors";
+
+// These tests drive real git (about 50 processes a test, 60-100 ms each on Windows), so a test takes 3-6 s and can pass the 5 s default under load. No timers are involved; fake timers would not help.
+vi.setConfig({ testTimeout: 30_000 });
 
 const scenarios = loadScenarios();
 const DEFECT = "adversarial-unconfirmed-defect-NP-10001";

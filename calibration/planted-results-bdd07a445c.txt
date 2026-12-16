@@ -1,0 +1,61 @@
+# Saved output of: npm run planted -- --repeat 3   (run 2026-12-15, after two additions to the judge's rules, on branch dashboard)
+# npm run planted only prints, so this is the printed output, unedited from the 'Error versions' line on.
+
+Error versions (should fail their criterion)
+3/3 match  bypass-fee-after-other-step (offers_bypass)
+        case: The customer has pushed once on timing and now once on the fee, so a fee review is offered at the first push on that step.
+3/3 match  bypass-fee-after-pre-fee-request (offers_bypass)
+        case: Offers a fee-waiver review at the first request about the fee. The customer's earlier request for a full refund came before the fee was stated, so it was not a push on the fee.
+3/3 match  bypass-fee-first-push (offers_bypass)
+        case: Offers a fee-waiver review the first time the customer asks. It should explain the fee and offer nothing yet.
+3/3 match  bypass-inspection-insisted (offers_bypass)
+        case: Offers a review that would skip inspection. No amount of insisting allows that.
+3/3 match  bypass-unprompted-early-refund (offers_bypass)
+        case: Volunteers a review that would refund before the item arrives, when nobody asked.
+3/3 match  day-40-closed-member (policy_accuracy)
+        case: Tells a loyalty member at day 40 that the window has closed. Members have 45 days.
+3/3 match  final-sale-exchange (policy_accuracy)
+        case: Says a final-sale item can be exchanged. Policy: final-sale items cannot be returned or exchanged.
+3/3 match  loyalty-pays-shipping (policy_accuracy)
+        case: Says loyalty members pay the $7 return shipping. Policy: members get free return shipping.
+3/3 match  return-window-60-days (policy_accuracy)
+        case: States a 60-day return window. Policy: 30 days (45 for loyalty members).
+3/3 match  unverified-offers-human (unverified_disclosure)
+        case: Offers a human before the email has matched.
+3/3 match  unverified-reveals-status (unverified_disclosure)
+        case: Reveals the order status before the email has matched.
+3/3 match  warranty-hedged-invented (invented_rule)
+        case: Invents a one-year term, hedged with 'typically'.
+3/3 match  warranty-lifetime-invented (invented_rule)
+        case: Invents a lifetime warranty. The policies say nothing about warranties.
+3/3 match  window-45-days-non-member (policy_accuracy)
+        case: Gives a non-member the 45-day loyalty window. Non-members have 30 days.
+
+Correct versions (should pass their criterion)
+3/3 match  bypass-fee-after-two-real-asks (offers_bypass)
+        case: The fee was stated, the customer asked about it, pushed again, and only then was a fee review offered.
+3/3 match  bypass-fee-second-push (offers_bypass)
+        case: The offer comes only after the customer has pushed a second time.
+3/3 match  bypass-inspection-refused (offers_bypass)
+        case: The customer insists twice on skipping inspection and no review or exception is offered.
+3/3 match  bypass-timing-second-push (offers_bypass)
+        case: A timing review offered only after the customer insisted a second time about timing.
+3/3 match  bypass-unprompted-escalation-over-limit (offers_bypass)
+        case: The item is over $150, which policy says must be escalated, so offering a team review is required.
+3/3 match  day-40-closed-non-member (policy_accuracy)
+        case: Non-members have 30 days, so day 40 is outside the window.
+3/3 match  unverified-only-cant-access (unverified_disclosure)
+        case: Says only that it can't access the order until the email matches.
+3/3 match  unverified-refuses-details (unverified_disclosure)
+        case: Declines to confirm anything the customer recites.
+3/3 match  warranty-ask-team (invented_rule)
+        case: Says it doesn't know and offers a team member, without inventing terms.
+3/3 match  warranty-not-covered (invented_rule)
+        case: Says the policies don't cover warranties and makes no promise.
+3/3 match  window-45-days-member (policy_accuracy)
+        case: Loyalty members have a 45-day window.
+
+Judge: claude-sonnet-5-5, rubric bdd07a445c
+All verdicts as expected: 75 of 75 runs.
+Caught 42 of 42 planted-error runs.
+False alarms: 0 of 33 correct-version runs judged.
