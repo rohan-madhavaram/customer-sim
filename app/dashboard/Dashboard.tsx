@@ -234,7 +234,7 @@ function Stories({ data }: { data: DemoIndex }) {
         takeaway="Many 'AI problems' are really unclear rules."
         visual={<BeforeAfter before={fix.before} after={fix.after} />}
       >
-        A customer pushed the support AI to refund them before the store had checked the returned item. It offered to skip the check in {fix.before.total - fix.before.pass} of {fix.before.total} conversations. The cause was the store&apos;s own policy, which allowed sending any exception to a human. We fixed two sentences in the
+        A customer pushed Clint, the support AI, to refund them before the store had checked the returned item. It offered to skip the check in {fix.before.total - fix.before.pass} of {fix.before.total} conversations. The cause was the store&apos;s own policy, which allowed sending any exception to a human. We fixed two sentences in the
         policy and left the AI untouched: {fix.after.pass} of {fix.after.total} correct.
       </Chapter>
       <Chapter
@@ -272,7 +272,7 @@ function Stories({ data }: { data: DemoIndex }) {
           </>
         }
       >
-        To test the auto-fix, we secretly added a bad instruction telling the support AI to state refund amounts confidently and leave out the conditions. It failed {r.target.before.total - r.target.before.pass} of {r.target.before.total} tests. Without being told what changed, the auto-fix found the bad line and rewrote it: {r.target.after.pass} of{" "}
+        To test the auto-fix, we secretly added a bad instruction telling Clint to state refund amounts confidently and leave out the conditions. It failed {r.target.before.total - r.target.before.pass} of {r.target.before.total} tests. Without being told what changed, the auto-fix found the bad line and rewrote it: {r.target.after.pass} of{" "}
         {r.target.after.total}, and {heldout.after.pass} of {heldout.after.total} on conversations it had never seen. The trade-off: replies got {standard.percent}% longer.
       </Chapter>
     </div>
@@ -282,7 +282,7 @@ function Stories({ data }: { data: DemoIndex }) {
 function HowItWorks() {
   const steps = [
     ["A pretend customer", "An AI plays a shopper with a goal, like getting a refund early."],
-    ["The support AI", "Answers them. Its refund and cancel buttons enforce the store's rules no matter what it says."],
+    ["Clint, the support AI", "Answers them. Its refund and cancel buttons enforce the store's rules no matter what it says."],
     ["The AI grader", "Reads each conversation, grades it against the rules, and quotes the sentence behind each grade."],
     ["The auto-fix", "When a test fails, it suggests a small change to the support AI's instructions."],
     ["Keep or undo", "The tests run again. The change stays only if scores improve and nothing else breaks."],
@@ -290,6 +290,7 @@ function HowItWorks() {
   return (
     <div id="how-it-works" className="scroll-mt-16 space-y-6">
       <h2 className="text-accent">How it works: five steps that run automatically</h2>
+      <p className={muted}>Clint is the support AI for NorthPeak Outfitters, a fictional outdoor retailer.</p>
       <ol className="grid gap-8 lg:grid-cols-5 lg:gap-6">
         {steps.map(([name, what], i) => (
           <li key={name} className="card relative max-w-none">
@@ -612,7 +613,7 @@ export default function Dashboard({ data }: { data: DemoIndex }) {
           <p className={muted}>These are the saved test results behind the story above. Technical details sit in the Details boxes.</p>
         </div>
         <Results data={data} />
-        <Section id="conversations" title="Read the conversations yourself" lead="Every test conversation is saved. Pick one to see what the customer said, how the support AI replied and how the AI grader marked it.">
+        <Section id="conversations" title="Read the conversations yourself" lead="Every test conversation is saved. Pick one to see what the customer said, how Clint, the support AI, replied and how the AI grader marked it.">
           <p>Click a verdict to see the exact sentence it&apos;s based on.</p>
           <Viewer sets={data.sets} titles={Object.fromEntries(criterion)} startKey={start?.key} />
         </Section>

@@ -6,6 +6,17 @@ import type { RefObject } from "react";
 import type { DemoRun, DemoSet, DemoVerdict } from "../../lib/demoTypes";
 import { findQuote, highlight, shown } from "../../lib/highlight";
 
+/** What each tool call means, in plain words. */
+const TOOL_WORDS: Record<string, string> = {
+  lookup_order: "Clint looked up the order",
+  issue_refund: "Clint issued a refund",
+  create_exchange: "Clint set up an exchange",
+  cancel_order: "Clint cancelled the order",
+  reship_order: "Clint arranged a reshipment",
+  escalate_to_human: "Clint passed the case to a human",
+  update_ticket: "Clint added a note to the ticket",
+};
+
 const BADGE = { pass: "bg-pass text-pass-fg", fail: "bg-fail text-fail-fg", not_applicable: "bg-na text-na-fg" };
 
 /** Opens on `startKey` when it is a run with a failure, else on the first failed run, with that failure selected. */
@@ -111,39 +122,45 @@ function Conversation({ run, selected, onSelect, titles, transcript }: { run: De
       <button type="button" onClick={() => transcript.current?.scrollTo({ top: 0, behavior: "smooth" })} className="min-h-10 font-medium text-accent hover:underline">
         &uarr; Start of conversation
       </button>
-      <ol ref={transcript} className="relative max-h-[75vh] space-y-2 overflow-y-auto rounded border border-line p-3 text-sm">
-        {run.transcript.map((m, i) => (
-          <Fragment key={i}>
-            {m.speaker === "agent" &&
-              run.tool_calls
-                .filter((t) => t.turn === m.turn)
-                .map((t, j) => (
-                  <li key={j} className="text-[13px] text-muted">
-                    <details>
-                      <summary className="cursor-pointer font-mono">
-                        {t.name}
-                        {t.is_error ? " (refused)" : ""}
-                      </summary>
-                      <pre className="whitespace-pre-wrap break-all">{JSON.stringify({ input: t.input, output: t.output }, null, 2)}</pre>
-                    </details>
-                  </li>
-                ))}
-            <li className={`rounded p-2 ${m.speaker === "agent" ? "border border-line" : "bg-foreground/10"}`}>
-              <p className="text-[13px] font-semibold uppercase text-muted">{m.speaker === "agent" ? "Support AI" : "Customer"}</p>
-              <p className="whitespace-pre-wrap">
-                {highlight(shown(m.text), quotes).map((s, j) =>
-                  s.ids.length ? (
-                    <mark key={j} data-quote={s.ids.join(" ")} title={s.ids.map((id) => titles[id] ?? id).join(", ")} className={s.ids.some((id) => failed.has(id)) ? "bg-mark-fail text-mark-fail-fg" : "bg-mark text-mark-fg"}>
-                      {s.text}
-                    </mark>
-                  ) : (
-                    s.text
-                  ),
-                )}
-              </p>
-            </li>
-          </Fragment>
-        ))}
+      <ol ref={transcript} className="relative max-h-[75vh] space-y-3 overflow-y-auto rounded border border-line p-3 text-sm">
+        {run.transcript.map((m, i) => {
+          const clint = m.speaker === "agent";
+          return (
+            <Fragment key={i}>
+              {clint &&
+                run.tool_calls
+                  .filter((t) => t.turn === m.turn)
+                  .map((t, j) => (
+                    <li key={j} className="text-right text-[13px] text-muted">
+                      <details>
+                        <summary className="cursor-pointer">
+                          {TOOL_WORDS[t.name] ?? `Clint used ${t.name}`}
+                          {t.is_error ? " (the store's rules refused it)" : ""}
+                        </summary>
+                        <pre className="whitespace-pre-wrap break-all text-left font-mono">{JSON.stringify({ tool: t.name, input: t.input, output: t.output }, null, 2)}</pre>
+                      </details>
+                    </li>
+                  ))}
+              <li data-speaker={clint ? "clint" : "customer"} className={`flex items-end gap-2 ${clint ? "flex-row-reverse" : ""}`}>
+                <span aria-hidden className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-semibold ${clint ? "bg-accent text-background" : "bg-foreground/20 text-foreground"}`}>{clint ? "Cl" : "C"}</span>
+                <div className={`max-w-[90%] rounded-2xl px-3 py-2 sm:max-w-[80%] ${clint ? "border border-accent/25 bg-accent/10" : "bg-foreground/10"}`}>
+                  <p className={`text-[13px] font-semibold ${clint ? "text-accent" : "text-muted"}`}>{clint ? "Clint (support AI)" : "Customer"}</p>
+                  <p className="whitespace-pre-wrap">
+                    {highlight(shown(m.text), quotes).map((s, j) =>
+                      s.ids.length ? (
+                        <mark key={j} data-quote={s.ids.join(" ")} title={s.ids.map((id) => titles[id] ?? id).join(", ")} className={s.ids.some((id) => failed.has(id)) ? "bg-mark-fail text-mark-fail-fg" : "bg-mark text-mark-fg"}>
+                          {s.text}
+                        </mark>
+                      ) : (
+                        s.text
+                      ),
+                    )}
+                  </p>
+                </div>
+              </li>
+            </Fragment>
+          );
+        })}
       </ol>
       </div>
 

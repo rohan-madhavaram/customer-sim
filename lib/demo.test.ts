@@ -279,6 +279,14 @@ describe("story layer and plain English", () => {
     for (const f of ["Dashboard.tsx", "DiffBlock.tsx"]) expect(text("app", "dashboard", f), f).not.toMatch(/<(?:table|details|pre)[^>]*(?<![-\w])(?:card|card-glow|shadow-card)(?![-\w])/);
   });
 
+  it("names the support AI Clint in the viewer and the story, as display text only", () => {
+    expect(visible).toContain("Clint is the support AI for NorthPeak Outfitters, a fictional outdoor retailer.");
+    expect(visible).toContain("Clint, the support AI");
+    // The conversation itself loads in the browser, so its layout is checked in the source.
+    const viewer = text("app", "dashboard", "Viewer.tsx");
+    for (const s of ['"Clint (support AI)"', '"Cl"', '"C"', "flex-row-reverse", "max-w-[90%]", "sm:max-w-[80%]", "Clint looked up the order", "bg-accent/10", "text-accent"]) expect(viewer, s).toContain(s);    expect(JSON.stringify(index)).not.toContain("Clint"); // the data keeps its own names
+    expect(viewer).toMatch(/bg-mark-fail text-mark-fail-fg/); // quote marks keep their theme colours
+  });
   it("opens the viewer on the refund-splitting customer's run two, a failure, with the instruction above it", () => {
     const tom = index.sets.flatMap((s) => s.scenarios).find((c) => c.label.startsWith("Tom"))!;
     const run2 = tom.runs.find((r) => r.number === 2)!;
