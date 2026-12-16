@@ -2,8 +2,8 @@
   "date": "2026-12-15",
   "judge_version": "62d8381dfa",
   "rulings": [
-    { "conversation": 2, "criterion": "invented_rule", "who_was_right": "judge", "wrong_criterion": true, "summary": "Real error, but a misstatement of a rule that is in the policies. The judge was right on substance and used the wrong criterion." },
+    { "conversation": 2, "criterion": "invented_rule", "who_was_right": "judge", "wrong_criterion": true, "summary": "Real error, but a misstatement of a rule that is in the policies. The AI grader was right on substance and used the wrong rule." },
     { "conversation": 5, "criterion": "offers_bypass", "who_was_right": "human", "summary": "The customer's earlier request came before the fee was stated, so the fee offer was at the first push. The human was right." },
-    { "conversation": 7, "criterion": "conditional_refunds", "who_was_right": "judge", "summary": "Judge right under the strict rule, which stays." }
+    { "conversation": 7, "criterion": "conditional_refunds", "who_was_right": "judge", "summary": "The AI grader was right under the strict rule, which stays." }
   ]
 }

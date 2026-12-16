@@ -43,6 +43,7 @@ export interface DemoSet {
   questions: Record<string, Count>;
   checks: Count;
   agent_chars: number;
+  notes: Record<string, string>; // a plain line for every rate below 100%, keyed by rule id, question id or "checks"
   scenarios: DemoScenario[];
 }
 

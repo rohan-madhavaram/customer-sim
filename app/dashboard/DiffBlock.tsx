@@ -22,7 +22,7 @@ export default function DiffBlock({ lines }: { lines: string[] }) {
 
   return (
     <div className="relative">
-      <pre ref={box} className="overflow-x-auto whitespace-pre rounded-xl bg-card p-4 font-mono text-sm shadow-card">
+      <pre ref={box} className="overflow-x-auto whitespace-pre rounded-xl border border-line bg-card p-4 font-mono text-sm">
         {lines.map((l, i) => (
           <div key={i} className={`min-w-max ${l.startsWith("+") ? "bg-add text-add-fg" : "bg-del text-del-fg"}`}>{l}</div>
         ))}

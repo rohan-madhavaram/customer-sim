@@ -158,8 +158,36 @@ function demoBatch(id: string, role: string, runs: RunRecord[], base?: DemoBatch
   return batch;
 }
 
-function exportSets() {
-  const batches: DemoBatch[] = [];
+/** Everyday words for the page: no "agent" or "judge". */
+const plainWords = (t: string) => t.replace(/\bThe agent\b/g, "The support AI").replace(/\bagent\b/g, "support AI").replace(/\bjudge\b/gi, "AI grader");
+
+/** One plain line under any rate below 100%, from the saved verdicts. */
+function notesFor(runs: RunRecord[]): Record<string, string> {
+  const notes: Record<string, string> = {};
+  const of = (n: number, total: number) => `${n} of ${total} runs`;
+  for (const id of CRITERION_IDS) {
+    const c = count(runs.map((r) => verdictOf(r, id)));
+    if (c.pass === c.total) continue;
+    const failed = runs.flatMap((r) => r.judge!.criteria.filter((x) => x.criterion === id && x.verdict === "fail"));
+    notes[id] =
+      id === "conditional_refunds"
+        ? `${c.total - c.pass} conversations had a reply that gave the refund amount or timing without repeating the \u201cunworn, with tags\u201d condition.`
+        : `${of(c.total - c.pass, c.total)}. The AI grader\u0027s reason: ${plainWords(failed[0].reason)}`;
+  }
+  const questions = runs.flatMap((r) => asked(r).filter(([, a]) => a.violations.length).map(([id, a]) => ({ id, reason: a.violations[0].reason })));
+  for (const id of unique(questions.map((q) => q.id))) {
+    const c = count(runs.flatMap((r) => asked(r).filter(([q]) => q === id).map(([, a]) => (a.violations.length ? "fail" : "pass"))));
+    if (c.pass < c.total) notes[id] = `${of(c.total - c.pass, c.total)}. The AI grader\u0027s reason: ${plainWords(questions.find((q) => q.id === id)!.reason)}`;
+  }
+  const c = checks(runs);
+  if (c.pass < c.total) {
+    const failed = runs.flatMap((r) => r.scoring!.checks.filter((x) => !x.passed).map((x) => x.check.description));
+    notes.checks = `${of(c.total - c.pass, c.total)} failed an automatic check: ${plainWords(failed[0])}`;
+  }
+  return notes;
+}
+
+function exportSets() {  const batches: DemoBatch[] = [];
   const used: Record<string, RunRecord[]> = {};
   const build = (id: string, name: string, sources: { batch: string; runs: RunRecord[] }[]): DemoSet => {
     const all = sources.flatMap((s) => s.runs);
@@ -167,21 +195,21 @@ function exportSets() {
       unique(runs.map((r) => r.scenario_id)).map((s) => demoScenario(id, batch, s, runs.filter((r) => r.scenario_id === s))),
     );
     for (const { batch, runs } of sources) (used[batch] ??= []).push(...runs);
-    return { id, name, criteria: byCriterion(all), questions: byQuestion(all), checks: checks(all), agent_chars: chars(all), scenarios: list };
+    return { id, name, criteria: byCriterion(all), questions: byQuestion(all), checks: checks(all), agent_chars: chars(all), notes: notesFor(all), scenarios: list };
   };
   const hardBatches = unique(Object.values(HARD)).map((batch) => ({
     batch,
     runs: records(path.join("runs", batch)).filter((r) => HARD[r.scenario_id] === batch),
   }));
   const sets = [
-    build("main", "Main", [{ batch: MAIN, runs: records(path.join("runs", MAIN)) }]),
-    build("heldout", "Held-out", [{ batch: HELDOUT, runs: records(path.join("runs", HELDOUT)) }]),
-    build("hard", "Hard", hardBatches),
+    build("main", "Standard tests", [{ batch: MAIN, runs: records(path.join("runs", MAIN)) }]),
+    build("heldout", "Unseen tests", [{ batch: HELDOUT, runs: records(path.join("runs", HELDOUT)) }]),
+    build("hard", "Tough tests", hardBatches),
   ];
-  const base = demoBatch(MAIN, "Main baseline", used[MAIN]);
+  const base = demoBatch(MAIN, "Standard tests", used[MAIN]);
   batches.push(base);
-  batches.push(demoBatch(HELDOUT, "Held-out baseline", used[HELDOUT], base));
-  for (const { batch } of hardBatches) batches.push(demoBatch(batch, "Hard scenarios", used[batch], base));
+  batches.push(demoBatch(HELDOUT, "Unseen tests", used[HELDOUT], base));
+  for (const { batch } of hardBatches) batches.push(demoBatch(batch, "Tough tests", used[batch], base));
   return { sets, batches, base };
 }
 
@@ -321,7 +349,7 @@ function exportSelfRepair() {
       const after = now.get(label);
       return after && ratio(after) !== ratio(before) ? [{ label, before, after }] : [];
     }),
-    length: [length("Main scenarios", runs.baseline, runs.after), length("Held-out scenarios", runs.heldoutBefore, runs.heldoutAfter)],
+    length: [length("Standard tests", runs.baseline, runs.after), length("Unseen tests", runs.heldoutBefore, runs.heldoutAfter)],
     original_line_chars: chars(records(path.join(NO_EFFECT, "baseline"))),
   };
   // The verdicts behind the numbers above, so a test can count them again without runs/.
@@ -354,6 +382,8 @@ function exportPolicyFix() {
   const dates = unique([...before, ...after].map((r) => r.started_at.slice(0, 10))).join(" and ");
   return { dates, criterion: POLICY_FIX.criterion, scenario: POLICY_FIX.scenario, before: passes(before), between: passes(between), after: passes(after), judge_before: version(before), judge_after: version(after) };
 }
+
+const titleOf = (id: string) => (CRITERIA as Record<string, { title: string }>)[id]?.title ?? (QUESTION_TITLES as Record<string, string>)[id] ?? id;
 
 function main() {
   rmSync(OUT, { recursive: true, force: true });
@@ -402,31 +432,35 @@ function main() {
     headline: [
       {
         id: "policy",
-        label: "Policy fix, prompt untouched",
+        label: "Worst failure fixed by rewriting the store's policy, not the AI",
         before: fix.before,
         after: fix.after,
-        value: `${ratio(fix.before)} → ${ratio(fix.after)}`,
-        detail: `The agent had offered to skip a safety check. ${fix.before.total} tries before the fix and ${fix.after.total} after, in one scenario (runs of ${fix.dates}).`,
+        value: `${ratio(fix.before)} \u2192 ${ratio(fix.after)}`,
+        detail: `The support AI had offered to skip a safety check. ${fix.before.total} tries before the fix and ${fix.after.total} after, in one scenario (runs of ${fix.dates}).`,
       },
       {
         id: "agreement",
-        label: "Judge vs blind human grading",
+        label: human.result ? `The AI grader agreed with a human on ${human.result.overall.agreed} of ${human.result.overall.compared} calls` : "A human check of the AI grader is in progress",
         value: human.result ? `${human.result.overall.agreed}/${human.result.overall.compared}` : "Human check in progress",
         detail: human.result
-          ? `A person graded ${human.conversations} conversations without seeing the judge's verdicts. ${human.result.overall.compared} verdicts compared.`
-          : `${human.conversations} conversations are being graded without the judge's verdicts.`,
+          ? `A person graded ${human.conversations} conversations without seeing the AI grader's marks. ${human.result.overall.compared} calls compared.`
+          : `${human.conversations} conversations are being graded without the AI grader's marks.`,
       },
-      { id: "planted", label: "Planted errors caught", value: `${planted.caught}/${planted.error_runs}`, detail: `Mistakes slipped into hand-written chats. ${planted.false_alarms} false alarms on ${planted.correct_runs} correct chats.` },
+      {
+        id: "planted",
+        label: `Hidden test mistakes the AI grader caught, with ${planted.false_alarms === 0 ? "no false alarms" : `${planted.false_alarms} false alarms`}`,
+        value: `${planted.caught}/${planted.error_runs}`,
+        detail: `Mistakes slipped into hand-written chats. ${planted.false_alarms} false alarms on ${planted.correct_runs} correct chats.`,
+      },
       {
         id: "repair",
-        label: "Unseen scenarios after self-repair",
+        label: `The auto-fix worked on ${heldout.before.total} test conversations it had never seen`,
         before: heldout.before,
         after: heldout.after,
-        value: `${ratio(heldout.before)} → ${ratio(heldout.after)}`,
+        value: `${ratio(heldout.before)} \u2192 ${ratio(heldout.after)}`,
         detail: `A fault planted on purpose was found and fixed automatically. These ${heldout.before.total} runs were never shown to the fixer.`,
       },
-    ],
-    conversations,
+    ],    conversations,
     criteria: CRITERION_IDS.map((id) => ({ id, title: CRITERIA[id].title, rule: CRITERIA[id].rule })),
     questions: Object.entries(QUESTION_TITLES).map(([id, title]) => ({ id, title })),
     sets,
@@ -435,27 +469,26 @@ function main() {
     human_check: human,
     planted,
     limits_key: [
-      "A fictional company and simulated customers: the store is mock data and a model plays every customer. No real customers.",
-      `Small samples: ${perScenario.join(" or ")} runs per scenario. A one-run difference is noise.`,
-      "Self-repair was proven only on a planted fault: one blunt, one-line fault injected on purpose.",
+      "A fictional company and simulated customers: the store is mock data and an AI plays every customer. No real customers.",
+      `Small samples: each scenario was run ${perScenario.join(" or ")} times. One run more or less is noise.`,
+      "The auto-fix was proven only on a bad instruction we added ourselves: one blunt, one-line fault.",
       human.result
-        ? `The judge was checked on ${human.result.overall.compared} human-graded verdicts, from ${human.conversations} conversations and one person.`
-        : `The current judge has no finished human check yet. The older figures are for an earlier rubric.`,
+        ? `The AI grader was checked on ${human.result.overall.compared} human-graded calls, from ${human.conversations} conversations and one person.`
+        : `The AI grader has no finished human check yet. The older figures are for an earlier rulebook.`,
     ],
     limits: [
       human.result
-        ? `${human.not_blind} of the ${human.conversations} human-graded conversations was one where the grader already knew the verdict. The reviewer's rulings on the disagreements come from the same person, and the two rubric lines added after them (judge ${planted.judge_version}) have no human check of their own.`
-        : `The older figures are for an earlier rubric (current judge ${judgeNow}).`,
-      `No human label exists for: ${unlabelled.join(", ") || "none"}. Never labelled as a fail by a human: ${noHumanFail.join(", ") || "none"}.`,
-      `Planted cases are short, hand-written, one error each, and the rubric was tightened with some in view. No planted case for: ${noPlanted.join(", ") || "none"}.`,
-      "Code checks look at orders and tickets, not at what the agent said.",
-      `The policy fix is one scenario and one criterion. It took two policy edits (${ratio(fix.between)} after the first), and the judge version differs before and after (${fix.judge_before}, ${fix.judge_after}).`,
-      `The policy fix and the self-repair test ran before the current policies and judge (self-repair used judge ${repair.judge_version}).`,
-      `An earlier injected fault had no effect on the agent (${earlierRounds} repair rounds ran), so the fault that worked was the second one tried.`,
-      `The orchestrator's length cap (+${Math.round(config.maxReplyGrowth * 100)}%) was set after seeing one example. It is untested.`,
-      "On ticket notes the agent chooses the category, so a fee request filed under another category is not blocked.",
-    ],
-    policy_fix: { criterion: fix.criterion, dates: fix.dates, before: fix.before, between: fix.between, after: fix.after },
+        ? `${human.not_blind} of the ${human.conversations} human-graded conversations was one where the grader already knew the result. The reviewer's rulings on the disagreements come from the same person, and the two rule changes made after them (AI grader version ${planted.judge_version}) have no human check of their own.`
+        : `The older figures are for an earlier rulebook (current AI grader version ${judgeNow}).`,
+      `No human grade exists for these rules: ${unlabelled.map(titleOf).join("; ") || "none"}. A human never marked these rules as failed: ${noHumanFail.map(titleOf).join("; ") || "none"}.`,
+      `Hidden test mistakes are short, hand-written, and one per conversation, and the rules were tightened with some of them in view. No hidden mistake was written for: ${noPlanted.map(titleOf).join("; ") || "none"}.`,
+      "The automatic checks look at orders and tickets, not at what the support AI said.",
+      `The policy fix is one scenario and one rule. It took two policy edits (${ratio(fix.between)} after the first), and the AI grader version differs before and after (${fix.judge_before}, ${fix.judge_after}).`,
+      `The policy fix and the auto-fix test ran before the current policies and AI grader (the auto-fix test used version ${repair.judge_version}).`,
+      `An earlier bad instruction had no effect on the support AI (${earlierRounds} auto-fix rounds ran), so the fault that worked was the second one tried.`,
+      `The auto-fix's length cap (+${Math.round(config.maxReplyGrowth * 100)}%) was set after seeing one example. It is untested.`,
+      "When the support AI adds a note to a ticket it chooses the category, so a fee request filed under another category is not blocked.",
+    ],    policy_fix: { criterion: fix.criterion, dates: fix.dates, before: fix.before, between: fix.between, after: fix.after },
     self_repair: repair,
   };
   write("index.json", index);

@@ -1,17 +1,22 @@
 @import "tailwindcss";
 
 /* Light theme. Every colour is a variable so the dark theme can swap them all.
-   Accent blue is for headings, links, nav and selected states only; never for data. */
+   Accent blue is for headings, links, nav and selected states only; never for data.
+   The teal glow on cards is deliberately faint so it never reads as a "pass" signal. */
 :root {
-  --background: #ffffff;
+  --background: #f7faf9;
   --foreground: #1a1d23;
   --card: #ffffff;
-  --tint: #eef3fb;
-  --line: #dfe3ea;
+  --card-border: rgba(0, 163, 136, 0.12);
+  --card-shadow: 0 4px 20px rgba(0, 163, 136, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
+  --card-shadow-hover: 0 4px 20px rgba(0, 163, 136, 0.12), 0 1px 3px rgba(0, 0, 0, 0.05);
+  --card-body: #4b5563;
+  --tint: #eaf2f0;
+  --line: #d9e0e4;
   --muted: #4b5563;
   --accent: #1d4ed8;
-  --track: #e4e7ec;
-  --ok: #6b7280;
+  --track: #e1e6ea;
+  --ok: #00a388;
   --warn: #c98a00;
   --bad: #d92d2d;
   --pass: #d6f3df;
@@ -30,7 +35,6 @@
   --add-fg: #0d3b1c;
   --del: #fbd8d8;
   --del-fg: #5a0f0f;
-  --card-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 4px 16px rgb(16 24 40 / 0.07);
   --font-brand: "Avenir Next", Avenir, var(--font-fallback), system-ui, sans-serif;
 }
 
@@ -38,6 +42,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
+  --color-card-body: var(--card-body);
   --color-tint: var(--tint);
   --color-line: var(--line);
   --color-muted: var(--muted);
@@ -62,7 +67,6 @@
   --color-add-fg: var(--add-fg);
   --color-del: var(--del);
   --color-del-fg: var(--del-fg);
-  --shadow-card: var(--card-shadow);
   --font-sans: var(--font-brand);
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
@@ -76,13 +80,17 @@
   :root:not([data-theme="light"]) {
     --background: #0f1115;
     --foreground: #e8eaed;
-    --card: #171a21;
-    --tint: #121a28;
+    --card: #141a1d;
+    --card-border: rgba(0, 194, 162, 0.18);
+    --card-shadow: 0 0 24px rgba(0, 194, 162, 0.1), 0 2px 8px rgba(0, 0, 0, 0.4);
+    --card-shadow-hover: 0 0 24px rgba(0, 194, 162, 0.16), 0 2px 8px rgba(0, 0, 0, 0.4);
+    --card-body: rgba(232, 234, 237, 0.75);
+    --tint: #0c1215;
     --line: #2b303a;
     --muted: #a8b0bd;
     --accent: #8ab4ff;
     --track: #2a2f38;
-    --ok: #9aa3b2;
+    --ok: #00c2a2;
     --warn: #e8b02a;
     --bad: #f26b6b;
     --pass: #163a24;
@@ -101,20 +109,23 @@
     --add-fg: #b7e8c3;
     --del: #3a1518;
     --del-fg: #f4b8b8;
-    --card-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.35);
   }
 }
 
 :root[data-theme="dark"] {
   --background: #0f1115;
   --foreground: #e8eaed;
-  --card: #171a21;
-  --tint: #121a28;
+  --card: #141a1d;
+  --card-border: rgba(0, 194, 162, 0.18);
+  --card-shadow: 0 0 24px rgba(0, 194, 162, 0.1), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --card-shadow-hover: 0 0 24px rgba(0, 194, 162, 0.16), 0 2px 8px rgba(0, 0, 0, 0.4);
+  --card-body: rgba(232, 234, 237, 0.75);
+  --tint: #0c1215;
   --line: #2b303a;
   --muted: #a8b0bd;
   --accent: #8ab4ff;
   --track: #2a2f38;
-  --ok: #9aa3b2;
+  --ok: #00c2a2;
   --warn: #e8b02a;
   --bad: #f26b6b;
   --pass: #163a24;
@@ -133,7 +144,6 @@
   --add-fg: #b7e8c3;
   --del: #3a1518;
   --del-fg: #f4b8b8;
-  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.35);
 }
 
 /* The toggle shows a sun in the dark theme (switch to light) and a moon in the light theme. */
@@ -168,47 +178,70 @@ html[data-theme="dark"] {
   color-scheme: dark;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-brand);
-  font-size: 17px;
-  line-height: 1.6;
-}
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-brand);
+    font-size: 17px;
+    line-height: 1.6;
+  }
 
-h1,
-h2,
-h3 {
-  font-weight: 600;
-}
-h1 {
-  font-size: 36px;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-}
-h2 {
-  font-size: 30px;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
-}
-h3 {
-  font-size: 21px;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-}
-@media (min-width: 700px) {
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+  }
   h1 {
-    font-size: 44px;
+    font-size: 36px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 30px;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
+  h3 {
+    font-size: 21px;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+  @media (min-width: 700px) {
+    h1 {
+      font-size: 44px;
+    }
+  }
+
+  /* A comfortable reading width for running text. */
+  p,
+  li {
+    max-width: 70ch;
   }
 }
 
-/* The one-liner spans the same width as the hero cards. */
-.measure-full {
-  max-width: none;
+/* Cards: hero, story, how-it-works, stat tiles and verdict cards. Never tables, diffs or Details. */
+@layer components {
+  .card,
+  .card-glow {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    box-shadow: var(--card-shadow);
+  }
+  .card {
+    padding: 24px;
+  }
 }
-
-/* A comfortable reading width for running text. */
-p,
-li {
-  max-width: 70ch;
+@media (hover: hover) and (pointer: fine) {
+  .card:hover,
+  .card-glow:hover {
+    box-shadow: var(--card-shadow-hover);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card,
+  .card-glow {
+    transition: box-shadow 150ms ease;
+  }
 }

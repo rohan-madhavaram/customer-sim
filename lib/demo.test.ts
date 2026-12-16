@@ -37,7 +37,7 @@ describe("dashboard headline numbers match the data", () => {
   it("agreement with the current judge: only from a finished blind sheet", () => {
     const result = compare(text(SHEET), json(ANSWER_KEY) as AnswerKey);
     expect(onPage("agreement")).toBe(result.complete ? `${result.overall.agreed}/${result.overall.compared}` : "Human check in progress");
-    expect(html).toContain("not the current judge"); // the older figures stay marked as older
+    expect(html).toContain("not the current AI grader"); // the older figures stay marked as older
   });
 
   it("the one-liner is the agreed text, and the page no longer says flight simulator", () => {
@@ -47,7 +47,7 @@ describe("dashboard headline numbers match the data", () => {
     expect(html.replace(/&#x27;/g, "'")).toContain(index.description);
     expect(html.toLowerCase()).not.toContain("flight simulator");
     const result = compare(text(SHEET), json(ANSWER_KEY) as AnswerKey);
-    expect(index.headline.find((h) => h.id === "agreement")!.detail).toContain(`${result.overall.compared} verdicts`);
+    expect(index.headline.find((h) => h.id === "agreement")!.detail).toContain(`${result.overall.compared} calls compared`);
   });
   it("the earlier agreement figure in the trust section", () => {
     const snapshot = json("calibration", "verdicts-rubric-c8fb6bb259.json") as { run: string; judge: { criteria: { criterion: string; verdict: string; decided_by?: string }[] } }[];
@@ -150,14 +150,14 @@ describe("story layer and plain English", () => {
   it("puts the four headline numbers first, with a short label and a delta chip where there is a before", () => {
     expect(index.headline.map((h) => h.id)).toEqual(["policy", "agreement", "planted", "repair"]);
     for (const h of index.headline) {
-      expect(h.label.split(/\s+/).length, h.label).toBeLessThanOrEqual(8);
+      expect(h.label.split(/\s+/).length, h.label).toBeLessThanOrEqual(16);
       expect(visible).toContain(h.label);
       const chip = new RegExp(`data-chip="${h.id}"[^>]*>\\+?(?:<!-- -->)?(\\d+)`).exec(html);
       if (h.before && h.after) expect(Number(chip![1])).toBe(h.after.pass - h.before.pass);
       else expect(chip).toBeNull();
     }
     expect(index.headline.filter((h) => h.before).map((h) => h.id)).toEqual(["policy", "repair"]);
-    expect(html.indexOf('data-headline="repair"')).toBeLessThan(html.indexOf("The bad AI was a bad policy"));
+    expect(html.indexOf('data-headline="repair"')).toBeLessThan(html.indexOf("Three things this project showed"));
     expect(html.indexOf('id="how-it-works"')).toBeLessThan(html.indexOf('id="results"'));
   });
 
@@ -190,17 +190,17 @@ describe("story layer and plain English", () => {
   it("the story cards use the numbers in the data", () => {
     const { policy_fix: fix, planted, human_check: human, self_repair: r } = index;
     const heldout = r.heldout.find((c) => c.label === r.criterion)!;
-    expect(visible).toContain(`took it from ${fix.before.pass} of ${fix.before.total} passing to ${fix.after.pass} of ${fix.after.total}`);
+    expect(visible).toContain(`${fix.after.pass} of ${fix.after.total} correct`);
     // The date is in Details, not on the card.
     expect(visible).not.toContain(fix.dates);
     expect(html).toContain(`runs of ${fix.dates}`);
-    expect(visible).toContain(`the judge agreed on ${human.result!.overall.agreed} of ${human.result!.overall.compared}`);
-    expect(visible).toContain(`the person was right in ${human.review!.of - human.review!.judge_right} and had missed a real error in ${human.review!.judge_right}`);
-    expect(visible).toContain(`the judge caught ${planted.caught} of ${planted.error_runs} mistakes planted in hand-written chats, with ${planted.false_alarms} false alarms`);
-    expect(visible).toContain(`passing went from ${heldout.before.pass} to ${heldout.after.pass}`);
-    for (const l of r.length) expect(visible).toContain(`${l.percent}% longer`);
+    expect(visible).toContain(`they agreed on ${human.result!.overall.agreed} of ${human.result!.overall.compared} calls, and on review the AI was right in ${human.review!.judge_right} of the ${human.review!.of} disagreements`);
+    expect(visible).toContain(`it caught ${planted.caught} of them and raised ${planted.false_alarms} false alarms on ${planted.correct_runs} correct ones`);
+    expect(visible).toContain(`${heldout.after.pass} of ${heldout.after.total} on conversations it had never seen`);
+    expect(visible).toContain(`replies got ${r.length.find((l) => l.label.startsWith("Standard"))!.percent}% longer`);
+    expect(visible).toContain("Many 'AI problems' are really unclear rules.");
     // The three chapters are numbered 1, 2, 3.
-    expect([...html.matchAll(/rounded-full bg-accent[^>]*>(\d)</g)].map((m) => m[1])).toEqual(["1", "2", "3"]);
+    expect([...html.matchAll(/rounded-full bg-accent[^>]*>(\d)</g)].map((m) => m[1])).toEqual(["1", "2", "3", "1", "2", "3", "4", "5"]); // story cards, then the five steps
   });
 
   it("the results grid shows every exact figure with a bar coloured only by status", () => {
@@ -210,7 +210,7 @@ describe("story layer and plain English", () => {
     for (const set of index.sets) {
       for (const [id, c] of Object.entries(set.criteria)) cases.push({ label: `${names.get(id)}, ${set.name}`, c });
       for (const [id, c] of Object.entries(set.questions)) cases.push({ label: `${names.get(id)}, ${set.name}`, c });
-      cases.push({ label: `Runs passing every code check, ${set.name}`, c: set.checks });
+      cases.push({ label: `Runs passing every automatic check, ${set.name}`, c: set.checks });
     }
     for (const { label, c } of cases.filter((x) => x.c.total)) {
       const m = new RegExp(`aria-label="${esc(label)}: ${c.pass} of ${c.total}"[^>]*><div class="h-2 rounded-full (bg-\\w+)"`).exec(html);
@@ -226,18 +226,49 @@ describe("story layer and plain English", () => {
     const trust = html.slice(html.indexOf('id="trust"'), html.indexOf('id="self-repair"'));
     for (const v of [`${human.result!.overall.agreed}/${human.result!.overall.compared}`, `${planted.caught}/${planted.error_runs}`, `${planted.false_alarms}/${planted.correct_runs}`]) expect(trust.slice(0, trust.indexOf("raw. On review")), v).toContain(v);
     const repair = html.slice(html.indexOf('id="self-repair"'), html.indexOf('id="limits"'));
-    const main = r.length.find((l) => l.label.startsWith("Main"))!;
+    const main = r.length.find((l) => l.label.startsWith("Standard"))!;
     expect(repair).toContain(`+${main.percent}%`);
-    expect(repair).toContain(`aria-label="Target scenario Before: ${r.target.before.pass} of ${r.target.before.total}"`);
-    expect(repair).toContain(`aria-label="Target scenario After: ${r.target.after.pass} of ${r.target.after.total}"`);
+    expect(repair).toContain(`aria-label="The test it was fixed on Before: ${r.target.before.pass} of ${r.target.before.total}"`);
+    expect(repair).toContain(`aria-label="The test it was fixed on After: ${r.target.after.pass} of ${r.target.after.total}"`);
   });
   it("shows the four chosen limits and collapses the rest under All limits", () => {
     expect(index.limits_key).toHaveLength(4);
     for (const l of index.limits_key) expect(visible).toContain(l);
     for (const l of index.limits) expect(visible).not.toContain(l);
     expect(html).toContain("All limits");
-    expect(index.limits_key[1]).toContain("5 runs per scenario");
-    expect(index.limits_key[3]).toContain(`${index.human_check.result!.overall.compared} human-graded verdicts`);
+    expect(index.limits_key[1]).toContain("was run 5 times");
+    expect(index.limits_key[3]).toContain(`${index.human_check.result!.overall.compared} human-graded calls`);
+  });
+
+  it("uses everyday words: no jargon outside Details, the description, the title or the grader's own prose", () => {
+    // The grader's reasons and the saved conversations appear only in the viewer, which holds that prose.
+    const prose = visible.replace(index.description, " ").replace("Support agent simulator", " ");
+    const viewerFree = prose.slice(0, prose.indexOf("Click a verdict")) + prose.slice(prose.indexOf("Can you trust the AI grader"));
+    for (const word of ["held-out", "planted", "orchestrator", "self-repair", "criterion", "judge", "n/a", "prompt"]) expect(viewerFree.toLowerCase(), word).not.toContain(word);
+    expect(viewerFree).not.toMatch(/\bagents?\b/i);
+    for (const name of ["Standard tests", "Unseen tests", "Tough tests"]) expect(html).toContain(name);
+  });
+
+  it("writes a plain note under every bar below 100%, and a dash with its legend where nothing was tested", () => {
+    const notes = index.sets.flatMap((s) => Object.entries(s.notes).map(([k, v]) => ({ s: s.id, k, v })));
+    expect(notes.length).toBeGreaterThan(0);
+    for (const n of notes) expect(html.replace(/&#x27;/g, "'").replace(/&quot;/g, '"'), n.k).toContain(n.v);
+    for (const s of index.sets) {
+      const rows = [...Object.entries(s.criteria), ...Object.entries(s.questions), ["checks", s.checks] as const];
+      for (const [k, c] of rows) if (c.total && c.pass < c.total) expect(s.notes[k], `${s.id} ${k}`).toBeTruthy();
+    }
+    expect(html).toContain("not tested in this group");
+  });
+
+  it("colours: all-passed teal, glow variables, and no glow on tables, diffs or Details", () => {
+    const css = text("app", "globals.css");
+    expect(css).toMatch(/:root \{[^}]*--ok: #00a388/i);
+    expect(css).toMatch(/--ok: #00c2a2/i);
+    expect(css).toContain("rgba(0, 194, 162, 0.18)");
+    expect(css).toContain("rgba(0, 163, 136, 0.12)");
+    expect(css).toMatch(/@media \(hover: hover\)/);
+    expect(css).toMatch(/prefers-reduced-motion: no-preference/);
+    for (const f of ["Dashboard.tsx", "DiffBlock.tsx"]) expect(text("app", "dashboard", f), f).not.toMatch(/<(?:table|details|pre)[^>]*(?<![-\w])(?:card|card-glow|shadow-card)(?![-\w])/);
   });
 
   it("opens the viewer on the refund-splitting customer's run two, a failure, with the instruction above it", () => {

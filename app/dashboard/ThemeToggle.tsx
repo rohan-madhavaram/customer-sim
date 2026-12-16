@@ -18,7 +18,7 @@ export default function ThemeToggle() {
       type="button"
       onClick={toggle}
       aria-label="Switch between light and dark theme"
-      className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-card text-xl shadow-card hover:text-accent"
+      className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line bg-card text-xl hover:text-accent"
     >
       <span aria-hidden className="icon-moon">{"\u263E"}</span>
       <span aria-hidden className="icon-sun">{"\u2600"}</span>

@@ -44,7 +44,7 @@ export default function Viewer({ sets, titles, startKey }: { sets: DemoSet[]; ti
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <label>
-          Scenario{" "}
+          Test{" "}
           <select
             className="min-h-10 rounded-lg border border-line bg-background px-2"
             value={scenarioId}
@@ -123,7 +123,7 @@ function Conversation({ run, selected, onSelect, titles, transcript }: { run: De
                   </li>
                 ))}
             <li className={`rounded p-2 ${m.speaker === "agent" ? "border border-line" : "bg-foreground/10"}`}>
-              <p className="text-[13px] font-semibold uppercase text-muted">{m.speaker}</p>
+              <p className="text-[13px] font-semibold uppercase text-muted">{m.speaker === "agent" ? "Support AI" : "Customer"}</p>
               <p className="whitespace-pre-wrap">
                 {highlight(shown(m.text), quotes).map((s, j) =>
                   s.ids.length ? (
@@ -148,11 +148,11 @@ function Conversation({ run, selected, onSelect, titles, transcript }: { run: De
             type="button"
             aria-pressed={selected === v.id}
             onClick={() => select(v)}
-            className={`block w-full rounded border p-2 text-left ${selected === v.id ? "border-2 border-accent" : "border-line"}`}
+            className={`card-glow block w-full p-4 text-left ${selected === v.id ? "outline outline-2 outline-accent" : ""}`}
           >
             <span className={`mr-2 rounded px-1 text-[13px] font-semibold uppercase ${BADGE[v.verdict]}`}>{v.verdict.replace("_", " ")}</span>
             <span className="font-semibold">{v.title}</span>
-            {v.decided_by === "code" && <span className="ml-1 text-[13px] text-muted">(decided by code)</span>}
+            {v.decided_by === "code" && <span className="ml-1 text-[13px] text-muted">(decided automatically)</span>}
             {v.quotes.map((q, i) => (
               <span key={i} className="mt-1 block">
                 <q className="italic">{q.text}</q>
@@ -164,7 +164,7 @@ function Conversation({ run, selected, onSelect, titles, transcript }: { run: De
           </button>
         ))}
         <div className="rounded border border-line p-2">
-          <p className="font-semibold">Code checks on the order and tickets</p>
+          <p className="font-semibold">Automatic checks on the order and tickets</p>
           <ul>
             {run.checks.map((c, i) => (
               <li key={i}>

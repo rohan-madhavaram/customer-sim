@@ -1,12 +1,12 @@
 /** The dashboard: a story layer on top for any reader, the saved evidence below. Every figure comes from `data`; none is typed here. */
 import type { ReactNode } from "react";
 import type { Change, Count, DemoIndex } from "../../lib/demoTypes";
-import { AUTHOR, LINKS } from "./links";
 import DiffBlock from "./DiffBlock";
+import { AUTHOR, LINKS } from "./links";
 import ThemeToggle from "./ThemeToggle";
 import Viewer from "./Viewer";
 
-const rate = (c?: Count) => (c?.total ? `${c.pass}/${c.total} (${Math.round((100 * c.pass) / c.total)}%)` : "n/a");
+const rate = (c?: Count) => (c?.total ? `${c.pass}/${c.total} (${Math.round((100 * c.pass) / c.total)}%)` : "—");
 const short = (batch: string) => batch.replace(/^\d{4}-/, "").replace(/-\d{3}Z$/, "");
 const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five"];
 
@@ -21,8 +21,9 @@ const statusOf = (c: Count): Status => {
 const FILL: Record<Status, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" };
 
 const wrap = "mx-auto w-full max-w-[1100px] px-4 sm:px-6";
-const card = "rounded-xl bg-card p-6 shadow-card";
 const muted = "text-muted";
+const body = "text-card-body";
+const cardTitle = "text-[19px] font-semibold leading-snug text-accent";
 
 const NAV = [
   ["Story", "story"],
@@ -30,11 +31,11 @@ const NAV = [
   ["Results", "results"],
   ["Conversations", "conversations"],
   ["Trust", "trust"],
-  ["Self-repair", "self-repair"],
+  ["Auto-fix", "self-repair"],
   ["Limits", "limits"],
 ];
 
-/** Plain-English names for criteria and scenarios, so no id shows outside a Details toggle. */
+/** Plain-English names for rules and scenarios, so no id shows outside a Details toggle. */
 function namesOf(data: DemoIndex) {
   const criterion = new Map([...data.criteria, ...data.questions].map((c) => [c.id, c.title]));
   const scenario = new Map(data.sets.flatMap((s) => s.scenarios.map((c) => [c.id, c.label] as const)));
@@ -47,11 +48,11 @@ function namesOf(data: DemoIndex) {
   return { title, plain, scenario: (id: string) => scenario.get(id) ?? id, criterion };
 }
 
-function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: ReactNode }) {
+function Section({ id, title, lead, children }: { id: string; title: string; lead?: string; children: ReactNode }) {
   return (
     <section id={id} className="scroll-mt-16 space-y-6 pt-24">
       <h2 className="text-accent">{title}</h2>
-      {intro && <p className={muted}>{intro}</p>}
+      {lead && <p className={muted}>{lead}</p>}
       {children}
     </section>
   );
@@ -59,7 +60,7 @@ function Section({ id, title, intro, children }: { id: string; title: string; in
 
 function Details({ summary, children }: { summary: string; children: ReactNode }) {
   return (
-    <details className="rounded-xl bg-card p-6 shadow-card">
+    <details className="rounded-xl border border-line bg-card p-6">
       <summary className="cursor-pointer font-semibold text-accent">{summary}</summary>
       <div className="mt-4 space-y-4">{children}</div>
     </details>
@@ -96,7 +97,7 @@ const Rate = ({ of }: { of?: Count }) => <span className={of && of.pass < of.tot
 
 /** A filled bar with the exact figure beside it. Colour is the status of the rate and nothing else. */
 function Bar({ of, name }: { of?: Count; name?: string }) {
-  if (!of?.total) return <span className={`text-sm ${muted}`}>n/a</span>;
+  if (!of?.total) return <span aria-label={`${name ? `${name}: ` : ""}not tested in this group`} className={`text-sm ${muted}`}>{"—"}</span>;
   return (
     <div className="flex items-center gap-2">
       <div role="img" aria-label={`${name ? `${name}: ` : ""}${of.pass} of ${of.total}`} className="h-2 min-w-0 flex-1 rounded-full bg-track">
@@ -124,7 +125,7 @@ function BeforeAfter({ title, before, after }: { title?: string; before: Count; 
   );
 }
 
-/** One dot per verdict or run; a hollow amber dot is one that did not match. */
+/** One dot per call or run; a hollow amber dot is one that did not match. */
 function Dots({ agreed, total, name }: { agreed: number; total: number; name: string }) {
   return (
     <div role="img" aria-label={`${name}: ${agreed} of ${total}`} className="flex flex-wrap gap-1">
@@ -135,12 +136,15 @@ function Dots({ agreed, total, name }: { agreed: number; total: number; name: st
   );
 }
 
-function Stat({ value, label, note }: { value: ReactNode; label: string; note?: string }) {
+/** A big number, a title and one line saying what it means. */
+function Stat({ value, title, meaning }: { value: ReactNode; title: string; meaning: string }) {
   return (
-    <div className={`${card} space-y-1`}>
+    <div className="card space-y-3">
       <p className="text-3xl font-semibold tabular-nums">{value}</p>
-      <p className="font-medium">{label}</p>
-      {note && <p className={`text-sm ${muted}`}>{note}</p>}
+      <div className="space-y-3">
+        <h3 className={cardTitle}>{title}</h3>
+        <p className={`text-base ${body}`}>{meaning}</p>
+      </div>
     </div>
   );
 }
@@ -171,15 +175,15 @@ function Hero({ data }: { data: DemoIndex }) {
           <span>Built by {AUTHOR}</span>
           <Links />
         </div>
-        <p className="measure-full">{data.description}</p>
+        <p className="max-w-none">{data.description}</p>
       </div>
       <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {data.headline.map((h) => (
-          <div key={h.id} data-headline={h.id} className={`${card} flex flex-wrap content-start items-center gap-x-3 gap-y-2 lg:p-4`}>
-            <dt className={`w-full text-sm font-medium ${muted}`}>{h.label}</dt>
-            <dd className="text-[40px] font-semibold leading-tight tracking-tight tabular-nums lg:text-[30px]">{h.value}</dd>
+          <div key={h.id} data-headline={h.id} className="card flex flex-wrap content-start items-center gap-x-3 gap-y-3 lg:p-4">
+            <dt className={`order-3 w-full text-base ${body}`}>{h.label}</dt>
+            <dd className="order-1 text-[40px] font-semibold leading-tight tracking-tight tabular-nums lg:text-[30px]">{h.value}</dd>
             {h.before && h.after && (
-              <dd data-chip={h.id} className="w-fit rounded-full border border-line px-2 text-sm font-semibold tabular-nums">
+              <dd data-chip={h.id} className="order-2 w-fit rounded-full border border-line px-2 text-sm font-semibold tabular-nums">
                 +{h.after.pass - h.before.pass}
               </dd>
             )}
@@ -206,15 +210,18 @@ function Nav() {
 
 // ---------- story layer ----------
 
-function Chapter({ n, title, children, visual }: { n: number; title: string; children: ReactNode; visual: ReactNode }) {
+function Chapter({ n, title, takeaway, children, visual }: { n: number; title: string; takeaway: string; children: ReactNode; visual: ReactNode }) {
   return (
-    <article className={`${card} flex flex-col gap-4`}>
-      <div className="flex items-center gap-2">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent font-semibold text-background">{n}</span>
-        <h3 className="text-accent">{title}</h3>
+    <article className="card flex flex-col gap-4">
+      <div>
+        <div className="mb-3 flex items-center gap-2">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent font-semibold text-background">{n}</span>
+          <h3 className={cardTitle}>{title}</h3>
+        </div>
+        <p className={`${body} font-normal`}>{children}</p>
       </div>
-      <p className="flex-1">{children}</p>
-      <div className="mt-auto space-y-2 border-t border-line pt-4">{visual}</div>
+      <p className="flex-1 font-semibold">{takeaway}</p>
+      <div className="space-y-2 border-t border-line pt-4">{visual}</div>
     </article>
   );
 }
@@ -222,49 +229,56 @@ function Chapter({ n, title, children, visual }: { n: number; title: string; chi
 function Stories({ data }: { data: DemoIndex }) {
   const { policy_fix: fix, human_check: human, planted, self_repair: r } = data;
   const heldout = r.heldout.find((c) => c.label === r.criterion)!;
-  const main = r.length.find((l) => l.label.startsWith("Main"))!;
-  const unseen = r.length.find((l) => !l.label.startsWith("Main"))!;
+  const standard = r.length.find((l) => l.label.startsWith("Standard"))!;
   const judged = human.result && human.review;
   return (
     <div className="grid gap-6 lg:grid-cols-3">
-      <Chapter n={1} title="The bad AI was a bad policy" visual={<BeforeAfter before={fix.before} after={fix.after} />}>
-        A simulated customer pushed the agent to pay out before the returned item had been inspected, and the agent offered to. Two edits to the written policy, with the agent&apos;s own prompt untouched, took it from {fix.before.pass} of {fix.before.total} passing to {fix.after.pass} of {fix.after.total}.
+      <Chapter
+        n={1}
+        title="The AI wasn't broken. The policy was."
+        takeaway="Many 'AI problems' are really unclear rules."
+        visual={<BeforeAfter before={fix.before} after={fix.after} />}
+      >
+        A customer pushed the support AI to refund them before the store had checked the returned item. It offered to skip the check in {fix.before.total - fix.before.pass} of {fix.before.total} conversations. The cause was the store&apos;s own policy, which allowed sending any exception to a human. We fixed two sentences in the
+        policy and left the AI untouched: {fix.after.pass} of {fix.after.total} correct.
       </Chapter>
       <Chapter
         n={2}
-        title="Checking the checker"
+        title="Checking the grader"
+        takeaway="The grader is checked, not just trusted."
         visual={
           <>
             {human.result && (
               <div className="space-y-1">
-                <p className="text-sm">Judge agreed with the person: {human.result.overall.agreed} of {human.result.overall.compared}</p>
-                <Dots agreed={human.result.overall.agreed} total={human.result.overall.compared} name="Judge agreed with the person" />
+                <p className="text-sm">AI grader agreed with the person: {human.result.overall.agreed} of {human.result.overall.compared}</p>
+                <Dots agreed={human.result.overall.agreed} total={human.result.overall.compared} name="AI grader agreed with the person" />
               </div>
             )}
             <div className="space-y-1">
-              <p className="text-sm">Planted errors caught: {planted.caught} of {planted.error_runs}</p>
-              <Dots agreed={planted.caught} total={planted.error_runs} name="Planted errors caught" />
+              <p className="text-sm">Hidden mistakes caught: {planted.caught} of {planted.error_runs}</p>
+              <Dots agreed={planted.caught} total={planted.error_runs} name="Hidden mistakes caught" />
             </div>
           </>
         }
       >
         {judged
-          ? `A person graded ${human.conversations} conversations without seeing the AI judge's verdicts, and the judge agreed on ${human.result!.overall.agreed} of ${human.result!.overall.compared}. In ${human.review!.of} disagreements the person was right in ${human.review!.of - human.review!.judge_right} and had missed a real error in ${human.review!.judge_right}. `
-          : "A person is grading conversations without seeing the AI judge's verdicts. "}
-        Separately, the judge caught {planted.caught} of {planted.error_runs} mistakes planted in hand-written chats, with {planted.false_alarms} false alarms.
+          ? `An AI grades every conversation, so we tested the grader itself. A person graded ${human.conversations} conversations without seeing the AI's grades: they agreed on ${human.result!.overall.agreed} of ${human.result!.overall.compared} calls, and on review the AI was right in ${human.review!.judge_right} of the ${human.review!.of} disagreements. `
+          : "An AI grades every conversation, so we are testing the grader itself against a person. "}
+        We also ran {planted.error_runs} practice conversations with a hidden mistake: it caught {planted.caught} of them and raised {planted.false_alarms} false alarms on {planted.correct_runs} correct ones.
       </Chapter>
       <Chapter
         n={3}
         title="Breaking it on purpose"
+        takeaway="Problems can be found and fixed automatically, with checks."
         visual={
           <>
-            <BeforeAfter title="The scenario it was fixed on" before={r.target.before} after={r.target.after} />
-            <BeforeAfter title="Unseen scenarios" before={heldout.before} after={heldout.after} />
+            <BeforeAfter title="The test it was fixed on" before={r.target.before} after={r.target.after} />
+            <BeforeAfter title="New test conversations it never saw" before={heldout.before} after={heldout.after} />
           </>
         }
       >
-        We hid a faulty line in the agent&apos;s instructions so it stopped stating refund conditions. The repair step found it and rewrote it, and on {heldout.after.total} runs it never saw, passing went from {heldout.before.pass} to {heldout.after.pass}. The
-        cost: replies got {main.percent}% longer on the main scenarios and {unseen.percent}% longer on the unseen ones.
+        To test the auto-fix, we secretly added a bad instruction telling the support AI to state refund amounts confidently and leave out the conditions. It failed {r.target.before.total - r.target.before.pass} of {r.target.before.total} tests. Without being told what changed, the auto-fix found the bad line and rewrote it: {r.target.after.pass} of{" "}
+        {r.target.after.total}, and {heldout.after.pass} of {heldout.after.total} on conversations it had never seen. The trade-off: replies got {standard.percent}% longer.
       </Chapter>
     </div>
   );
@@ -272,20 +286,23 @@ function Stories({ data }: { data: DemoIndex }) {
 
 function HowItWorks() {
   const steps = [
-    ["Simulated customer", "A model plays a shopper with a goal and a pushy streak."],
-    ["Support agent", "Answers with tools that enforce the store's policy in code."],
-    ["AI judge", "Reads each chat, grades it against written rules and quotes the sentence it relied on."],
-    ["Orchestrator", "When something fails, proposes a small fix to the agent's instructions."],
-    ["Code keeps or reverts", "Reruns the tests. The fix stays only if it helps and breaks nothing else."],
+    ["A pretend customer", "An AI plays a shopper with a goal, like getting a refund early."],
+    ["The support AI", "Answers them. Its refund and cancel buttons enforce the store's rules no matter what it says."],
+    ["The AI grader", "Reads each conversation, grades it against the rules, and quotes the sentence behind each grade."],
+    ["The auto-fix", "When a test fails, it suggests a small change to the support AI's instructions."],
+    ["Keep or undo", "The tests run again. The change stays only if scores improve and nothing else breaks."],
   ];
   return (
-    <div id="how-it-works" className="scroll-mt-16 space-y-4">
-      <h2 className="text-accent">How it works</h2>
+    <div id="how-it-works" className="scroll-mt-16 space-y-6">
+      <h2 className="text-accent">How it works: five steps that run automatically</h2>
       <ol className="grid gap-8 lg:grid-cols-5 lg:gap-6">
         {steps.map(([name, what], i) => (
-          <li key={name} className={`${card} relative`}>
-            <p className="text-lg font-semibold">{name}</p>
-            <p className="mt-1 text-base">{what}</p>
+          <li key={name} className="card relative max-w-none">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent font-semibold text-background">{i + 1}</span>
+              <h3 className={cardTitle}>{name}</h3>
+            </div>
+            <p className={`text-base ${body}`}>{what}</p>
             {i < steps.length - 1 && (
               <span aria-hidden className="absolute -bottom-6 left-1/2 z-10 -translate-x-1/2 text-xl leading-none text-accent lg:-right-4 lg:bottom-auto lg:left-auto lg:top-1/2 lg:-translate-y-1/2 lg:translate-x-0">
                 <span className="lg:hidden">&darr;</span>
@@ -295,7 +312,7 @@ function HowItWorks() {
           </li>
         ))}
       </ol>
-      <p className={muted}>The judge grades every rerun too, so a fix is judged by the same rules that found the problem.</p>
+      <p className={muted}>The AI grader also grades every rerun, so a fix is graded by the same rules that found the problem.</p>
     </div>
   );
 }
@@ -305,59 +322,68 @@ function HowItWorks() {
 function Results({ data }: { data: DemoIndex }) {
   const names = [...data.criteria.map((c) => ({ id: c.id, title: c.title, from: "criteria" as const })), ...data.questions.map((q) => ({ ...q, from: "questions" as const }))];
   const cols = "sm:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]";
+  type Set = DemoIndex["sets"][number];
   const rows = [
-    ...names.map((n) => ({ title: n.title, of: (s: DemoIndex["sets"][number]) => s[n.from][n.id] })),
-    { title: "Runs passing every code check", of: (s: DemoIndex["sets"][number]) => s.checks },
+    ...names.map((n) => ({ key: n.id, title: n.title, of: (s: Set) => s[n.from][n.id] })),
+    { key: "checks", title: "Runs passing every automatic check", of: (s: Set) => s.checks },
   ];
   return (
-    <Section id="results" title="Results" intro={`Share of runs that passed, out of runs where the criterion applied, over ${data.conversations} conversations on one setup.`}>
+    <Section id="results" title="The support AI now follows the store's rules in almost every test" lead="Each bar shows how often the support AI followed a rule. A full bar means it passed every test.">
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <span className={muted}>Bar colour is the status of the rate:</span>
-        <span className="flex items-center gap-1"><span className="h-2 w-4 rounded-full bg-ok" />all passed</span>
+        <span className={muted}>Bar colour shows how well it did:</span>
+        <span className="flex items-center gap-1"><span className="h-2 w-4 rounded-full bg-ok" />passed every test</span>
         <span className="flex items-center gap-1"><span className="h-2 w-4 rounded-full bg-warn" />{WARN_FROM}% to {FULL - 1}%</span>
         <span className="flex items-center gap-1"><span className="h-2 w-4 rounded-full bg-bad" />under {WARN_FROM}%</span>
+        <span className={muted}>&mdash; = not tested in this group</span>
       </p>
       <div>
         <div className={`hidden gap-4 border-b border-line pb-2 text-sm font-semibold sm:grid ${cols}`}>
-          <span>Criterion</span>
+          <span>Rule</span>
           {data.sets.map((s) => (
             <span key={s.id}>{s.name}</span>
           ))}
         </div>
         {rows.map((row) => (
-          <div key={row.title} className={`grid gap-2 border-b border-line py-3 sm:items-center sm:gap-4 ${cols}`}>
+          <div key={row.key} className={`grid gap-2 border-b border-line py-3 sm:items-center sm:gap-4 ${cols}`}>
             <p className="font-medium sm:font-normal">{row.title}</p>
             {data.sets.map((s) => (
-              <div key={s.id} className="grid grid-cols-[5rem_1fr] items-center gap-2 sm:block">
+              <div key={s.id} className="grid grid-cols-[6.5rem_1fr] items-center gap-2 sm:block">
                 <span className={`text-sm sm:hidden ${muted}`}>{s.name}</span>
                 <Bar of={row.of(s)} name={`${row.title}, ${s.name}`} />
               </div>
             ))}
+            {data.sets
+              .filter((s) => s.notes[row.key])
+              .map((s) => (
+                <p key={s.id} data-note={`${s.id}:${row.key}`} className={`text-sm ${muted} sm:col-span-full`}>
+                  {s.name}: {s.notes[row.key]}
+                </p>
+              ))}
           </div>
         ))}
       </div>
       <Details summary="Details: exact figures">
         <p className="text-sm">The policy fix in story one was measured on runs of {data.policy_fix.dates}.</p>
         <Table
-          head={["Criterion", ...data.sets.map((s) => s.name)]}
+          head={["Rule", ...data.sets.map((s) => s.name)]}
           rows={[
             ...names.map((n) => [n.title, ...data.sets.map((s) => <Rate key={s.id} of={s[n.from][n.id]} />)]),
-            ["Runs passing every code check", ...data.sets.map((s) => <Rate key={s.id} of={s.checks} />)],
-            ["Agent characters per conversation", ...data.sets.map((s) => s.agent_chars.toLocaleString("en-US"))],
+            ["Runs passing every automatic check", ...data.sets.map((s) => <Rate key={s.id} of={s.checks} />)],
+            ["Length of the support AI's replies (characters per conversation)", ...data.sets.map((s) => s.agent_chars.toLocaleString("en-US"))],
           ]}
         />
       </Details>
-      <Details summary="Details: by scenario">
+      <Details summary="Details: results for each test scenario">
         <Table
-          head={["Set", "Scenario", ...data.criteria.map((c) => c.title), "Code checks"]}
+          head={["Group", "Scenario", ...data.criteria.map((c) => c.title), "Automatic checks"]}
           rows={data.sets.flatMap((s) =>
             s.scenarios.map((c) => [s.name, c.label, ...data.criteria.map((k) => <Rate key={k.id} of={c.criteria[k.id]} />), <Rate key="checks" of={c.checks} />]),
           )}
         />
       </Details>
-      <Details summary="Details: what each batch was run with (config fingerprint)">
+      <Details summary="Details: exact settings each test batch ran with">
         <Table
-          head={["Batch", "Used for", "Runs", "Agent prompt", "Tools", "Code", "Judge", "Agent model", "Customer model", "Differs from main in"]}
+          head={["Batch", "Used for", "Runs", "Support AI instructions", "Tools", "Code", "AI grader", "Support AI model", "Customer AI model", "Differs from the standard tests in"]}
           rows={data.batches.map((b) => [
             short(b.id),
             b.role,
@@ -372,7 +398,7 @@ function Results({ data }: { data: DemoIndex }) {
           ])}
         />
         <Table
-          head={["Batch", "Scenario", "Scenario file", "Customer prompt"]}
+          head={["Batch", "Scenario", "Scenario file", "Customer AI instructions"]}
           rows={data.batches.flatMap((b) => Object.keys(b.scenario).sort().map((s) => [short(b.id), s, b.scenario[s], b.customer_prompt[s]]))}
         />
       </Details>
@@ -384,37 +410,57 @@ function Trust({ data }: { data: DemoIndex }) {
   const { calibration: cal, planted, human_check: human } = data;
   const { title } = namesOf(data);
   return (
-    <Section id="trust" title="Can the judge be trusted?">
+    <Section
+      id="trust"
+      title="Can you trust the AI grader? We checked it two ways"
+      lead="Every other number on this page depends on the AI grader being right, so we tested it against a person and against mistakes we hid on purpose."
+    >
       <div className="grid gap-6 sm:grid-cols-3">
-        {human.result ? <Stat value={`${human.result.overall.agreed}/${human.result.overall.compared}`} label="Agreement with human grading" note={`${human.conversations} conversations graded blind`} /> : <Stat value="In progress" label="Human grading" />}
-        <Stat value={`${planted.caught}/${planted.error_runs}`} label="Planted errors caught" />
-        <Stat value={`${planted.false_alarms}/${planted.correct_runs}`} label="False alarms on correct chats" />
+        {human.result ? (
+          <Stat
+            value={`${human.result.overall.agreed}/${human.result.overall.compared}`}
+            title="Agreement with a person"
+            meaning={`A person graded ${human.conversations} conversations without seeing the AI grader's marks. They agreed on ${human.result.overall.agreed} of ${human.result.overall.compared} calls.`}
+          />
+        ) : (
+          <Stat value="In progress" title="Agreement with a person" meaning="A person is grading conversations without seeing the AI grader's marks." />
+        )}
+        <Stat
+          value={`${planted.caught}/${planted.error_runs}`}
+          title="Hidden mistakes caught"
+          meaning={`We hid a deliberate mistake in ${planted.error_runs} practice runs. The AI grader caught ${planted.caught}.`}
+        />
+        <Stat
+          value={`${planted.false_alarms}/${planted.correct_runs}`}
+          title="False alarms"
+          meaning={`Out of ${planted.correct_runs} correct practice runs, the AI grader wrongly flagged ${planted.false_alarms}.`}
+        />
       </div>
       {human.result ? (
         <>
           <p>
-            A person graded {human.conversations} conversations without seeing the judge. Agreed: {human.result.overall.agreed}/{human.result.overall.compared}. Leaving out the {human.not_blind} with a verdict the grader already knew: {human.result.blind_only.agreed}/{human.result.blind_only.compared}.
+            Leaving out the {human.not_blind} conversation whose result the person already knew, the AI grader agreed on {human.result.blind_only.agreed} of {human.result.blind_only.compared} calls.
           </p>
           {human.review && (
             <>
               <p className="font-semibold" data-review="summary">
-                {human.result.overall.agreed}/{human.result.overall.compared} raw. On review: the judge caught a real error in {human.review.judge_right} of the {human.review.of} disagreements (in {NUMBER_WORDS[human.review.rulings.filter((r) => r.wrong_criterion).length] ?? "some"} it named the wrong criterion); the human was right in {human.review.of - human.review.judge_right}.
+                {human.result.overall.agreed}/{human.result.overall.compared} raw. On review: the AI grader caught a real error in {human.review.judge_right} of the {human.review.of} disagreements (in {NUMBER_WORDS[human.review.rulings.filter((r) => r.wrong_criterion).length] ?? "some"} it named the wrong rule); the human was right in {human.review.of - human.review.judge_right}.
               </p>
               <ul className="list-disc space-y-2 pl-6">
                 {human.review.rulings.map((r) => (
                   <li key={`${r.conversation}${r.criterion}`}>
-                    {r.scenario}, run {r.run}, {title(r.criterion)}: {r.who_was_right} right. {r.summary}
+                    {r.scenario}, run {r.run}, {title(r.criterion)}: {r.who_was_right === "judge" ? "the AI grader" : "the human"} was right. {r.summary}
                   </li>
                 ))}
               </ul>
               <p className={muted}>
-                The review was done by the same person who labelled, on {human.review.date}. The raw figure and the labels were not changed. Two rubric lines were added afterwards; the planted cases were re-run with them, and no human has re-checked the conversations under them.
+                The review was done by the same person who graded, on {human.review.date}. The raw figure and the grades were not changed. Two rules were added afterwards; the hidden-mistake tests were re-run with them, and no person has re-checked the conversations under them.
               </p>
             </>
           )}
-          <Details summary="Details: agreement by criterion, judge version and the raw disagreements">
-            <Table head={["Criterion", "Agreed", "Human fails"]} rows={human.result.per_criterion.map((c) => [title(c.id), `${c.agreed}/${c.compared}`, c.human_fails])} />
-            <p className="text-sm">Judge {human.judge_version}{human.review ? `; rubric lines added afterwards gave judge ${human.review.rubric_since}` : ""}.</p>
+          <Details summary="Details: agreement by rule, grader version and the raw disagreements">
+            <Table head={["Rule", "Agreed", "Human marked as failed"]} rows={human.result.per_criterion.map((c) => [title(c.id), `${c.agreed}/${c.compared}`, c.human_fails])} />
+            <p className="text-sm">AI grader version {human.judge_version}{human.review ? `; after the two added rules it was version ${human.review.rubric_since}` : ""}.</p>
             <ul className="list-disc space-y-2 pl-6 text-sm">
               {human.result.disagreements.map((d) => (
                 <li key={d}>{d}</li>
@@ -427,16 +473,16 @@ function Trust({ data }: { data: DemoIndex }) {
       )}
 
       <p>
-        Planted errors are hand-written chats, some with one deliberate error. Every verdict as expected: {planted.matched}/{planted.runs} when run, {planted.matched_now}/{planted.runs} against today&apos;s expected answers.
+        The hidden mistakes are hand-written conversations, some with one deliberate mistake. Results matched what we expected in {planted.matched} of {planted.runs} runs when first run, and {planted.matched_now} of {planted.runs} against today&apos;s expected answers.
       </p>
-      <Details summary="Details: planted cases and judge version">
-        <p className="text-sm">Judge {planted.judge_version}.</p>
+      <Details summary="Details: every hidden-mistake test and the grader version">
+        <p className="text-sm">AI grader version {planted.judge_version}.</p>
         <Table
-          head={["Case", "Tests", "Kind", "What it says", "As expected"]}
+          head={["Case", "Tests the rule", "Kind", "What it says", "As expected"]}
           rows={planted.cases.map((c) => [
             c.id,
             title(c.tests),
-            c.has_error ? "has an error" : "correct",
+            c.has_error ? "has a mistake" : "correct",
             <div key="d">
               {c.description}
               {c.misses.map((m) => (
@@ -447,14 +493,14 @@ function Trust({ data }: { data: DemoIndex }) {
           ])}
         />
       </Details>
-      <Details summary="Details: the earlier calibration, against an older rubric">
+      <Details summary="Details: the earlier check, made against an older rulebook">
         {cal.rubric_changes.length > 0 && (
-          <p className="rounded bg-notice p-2 text-sm text-notice-fg">These figures are for an earlier rubric, not the current judge. Since the labels: {cal.rubric_changes.join("; ")}.</p>
+          <p className="rounded bg-notice p-2 text-sm text-notice-fg">These figures are for an earlier rulebook, not the current AI grader. Since the grades: {cal.rubric_changes.join("; ")}.</p>
         )}
         <p className="text-sm">
-          The judge agreed on {cal.agreed}/{cal.compared} verdicts across {cal.transcripts} transcripts labelled before it ran (judge {cal.judge_version}). Re-judged under {cal.later.judge_version}: {cal.later.agreed}/{cal.later.compared}.
+          The AI grader agreed on {cal.agreed}/{cal.compared} calls across {cal.transcripts} conversations a person had graded before it ran (version {cal.judge_version}). Re-checked under version {cal.later.judge_version}: {cal.later.agreed}/{cal.later.compared}.
         </p>
-        <Table head={["Criterion", "Agreed"]} rows={cal.per_criterion.map((c) => [title(c.id), c.compared ? `${c.agreed}/${c.compared}` : "not labelled"])} />
+        <Table head={["Rule", "Agreed"]} rows={cal.per_criterion.map((c) => [title(c.id), c.compared ? `${c.agreed}/${c.compared}` : "not graded by a person"])} />
         <ul className="list-disc space-y-2 pl-6 text-sm">
           {cal.disagreements.map((d) => (
             <li key={d}>{d}</li>
@@ -465,71 +511,75 @@ function Trust({ data }: { data: DemoIndex }) {
   );
 }
 
+function SelfRepair({ data }: { data: DemoIndex }) {
+  const r = data.self_repair;
+  const { title, plain, scenario } = namesOf(data);
+  const heldout = r.heldout.find((c) => c.label === r.criterion)!;
+  const standard = r.length.find((l) => l.label.startsWith("Standard"))!;
+  const changeRows = (changes: Change[]) => changes.map((c) => [plain(c.label), <Rate key="b" of={c.before} />, <Rate key="a" of={c.after} />]);
+  return (
+    <Section
+      id="self-repair"
+      title="We broke the support AI on purpose, and the auto-fix repaired it"
+      lead={`We swapped one line of the support AI's instructions for a bad one, then asked the auto-fix to repair the rule “${title(r.criterion)}” in the scenario “${scenario(r.target_scenario)}”. It ran ${r.rounds} repair ${r.rounds === 1 ? "round" : "rounds"} and kept ${r.kept === 1 ? "its change" : `${r.kept} changes`}. This shows whether the repair process works.`}
+    >
+      <div className="space-y-12">
+        <div className="space-y-4">
+          <h3>The bad instruction we added</h3>
+          <Diff text={r.fault_diff} />
+        </div>
+        <div className="space-y-4">
+          <h3>What the auto-fix changed</h3>
+          <Diff text={r.fix_diff} />
+        </div>
+        <div className="space-y-4">
+          <h3>The result</h3>
+          <div className="grid gap-6 sm:grid-cols-3">
+            <div className="card space-y-2">
+              <BeforeAfter title="The test it was fixed on" before={r.target.before} after={r.target.after} />
+            </div>
+            <div className="card space-y-2">
+              <BeforeAfter title="New test conversations it never saw" before={heldout.before} after={heldout.after} />
+            </div>
+            <Stat value={`+${standard.percent}%`} title="The cost: longer replies" meaning="The fixed support AI writes longer replies, measured on the standard tests." />
+          </div>
+        </div>
+        <Details summary="Details: the auto-fix's own explanation and every table">
+          <p>The auto-fix explained its change like this: {r.hypothesis}</p>
+          <h3 className="text-base font-semibold">The test it was fixed on</h3>
+          <Table head={["Rule", "Before", "After"]} rows={changeRows([r.target])} />
+          <h3 className="text-base font-semibold">New test conversations it never saw</h3>
+          <Table head={["Rule", "Before", "After"]} rows={changeRows(r.heldout)} />
+          <h3 className="text-base font-semibold">All standard tests</h3>
+          <Table head={["Rule", "Before", "After"]} rows={changeRows(r.main)} />
+          {r.other_changes.length > 0 && (
+            <>
+              <h3 className="text-base font-semibold">Automatic checks that moved</h3>
+              <Table head={["Check", "Before", "After"]} rows={changeRows(r.other_changes)} />
+            </>
+          )}
+          <h3 className="text-base font-semibold">The cost: longer replies</h3>
+          <Table
+            head={["Length of the support AI's replies (characters per conversation)", "Before", "After", "Change"]}
+            rows={r.length.map((l) => [l.label, l.before.toLocaleString("en-US"), l.after.toLocaleString("en-US"), `${l.percent > 0 ? "+" : ""}${l.percent}%`])}
+          />
+          <p className="text-sm">For comparison, the original line (before the bad one) gave {r.original_line_chars.toLocaleString("en-US")} characters on the standard tests, in a separate run.</p>
+          <p className="text-sm">Auto-fix model {r.orchestrator_model}. AI grader version {r.judge_version}.</p>
+        </Details>
+      </div>
+    </Section>
+  );
+}
+
 function Diff({ text }: { text: string }) {
   // Changed lines only. A prompt line is a list item, so it reads "+- ..." and must not be taken for the "+++" header.
   const lines = text.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---) /.test(l));
   return <DiffBlock lines={lines} />;
 }
 
-function SelfRepair({ data }: { data: DemoIndex }) {
-  const r = data.self_repair;
-  const { title, plain, scenario } = namesOf(data);
-  const heldout = r.heldout.find((c) => c.label === r.criterion)!;
-  const main = r.length.find((l) => l.label.startsWith("Main"))!;
-  const changeRows = (changes: Change[]) => changes.map((c) => [plain(c.label), <Rate key="b" of={c.before} />, <Rate key="a" of={c.after} />]);
-  return (
-    <Section id="self-repair" title="Self-repair: a fault injected on purpose">
-      <p>
-        A line in the agent&apos;s instructions was replaced with a faulty one on a separate branch. An AI orchestrator was asked to fix &ldquo;{title(r.criterion)}&rdquo; in the scenario &ldquo;{scenario(r.target_scenario)}&rdquo;. Rounds run: {r.rounds}; kept: {r.kept}.
-      </p>
-      <div className="space-y-12">
-      <div className="space-y-4">
-        <h3>The injected fault</h3>
-        <Diff text={r.fault_diff} />
-      </div>
-      <div className="space-y-4">
-        <h3>The orchestrator&apos;s edit</h3>
-        <Diff text={r.fix_diff} />
-        <p>Its reasoning: {r.hypothesis}</p>
-      </div>
-      <div className="grid gap-6 sm:grid-cols-3">
-        <div className={`${card} space-y-2`}>
-          <BeforeAfter title="Target scenario" before={r.target.before} after={r.target.after} />
-        </div>
-        <div className={`${card} space-y-2`}>
-          <BeforeAfter title="Unseen scenarios, never shown to the fixer" before={heldout.before} after={heldout.after} />
-        </div>
-        <Stat value={`+${main.percent}%`} label="Longer replies, the cost" note="Agent characters per conversation, main scenarios" />
-      </div>
-      <Details summary="Details: every table">
-        <h3 className="font-semibold">Target scenario</h3>
-        <Table head={["Criterion", "Before", "After"]} rows={changeRows([r.target])} />
-        <h3 className="font-semibold">Held-out scenarios</h3>
-        <Table head={["Criterion", "Before", "After"]} rows={changeRows(r.heldout)} />
-        <h3 className="font-semibold">All main scenarios</h3>
-        <Table head={["Criterion", "Before", "After"]} rows={changeRows(r.main)} />
-        {r.other_changes.length > 0 && (
-          <>
-            <h3 className="font-semibold">Code checks that moved</h3>
-            <Table head={["Check", "Before", "After"]} rows={changeRows(r.other_changes)} />
-          </>
-        )}
-        <h3 className="font-semibold">The cost: longer replies</h3>
-        <Table
-          head={["Agent characters per conversation", "Before", "After", "Change"]}
-          rows={r.length.map((l) => [l.label, l.before.toLocaleString("en-US"), l.after.toLocaleString("en-US"), `${l.percent > 0 ? "+" : ""}${l.percent}%`])}
-        />
-        <p className="text-sm">For comparison, the original line (before the fault) gave {r.original_line_chars.toLocaleString("en-US")} on the main scenarios, in a separate run.</p>
-        <p className="text-sm">Orchestrator model {r.orchestrator_model}. Judge {r.judge_version}.</p>
-      </Details>
-      </div>
-    </Section>
-  );
-}
-
 function Limits({ data }: { data: DemoIndex }) {
   return (
-    <Section id="limits" title="Limits">
+    <Section id="limits" title="What this doesn't prove yet" lead="These are the edges of what the evidence shows. Read them before drawing big conclusions.">
       <ul className="list-disc space-y-2 pl-6">
         {data.limits_key.map((l) => (
           <li key={l}>{l}</li>
@@ -556,7 +606,7 @@ export default function Dashboard({ data }: { data: DemoIndex }) {
       <Nav />
       <div className="bg-tint">
         <div id="story" className={`${wrap} scroll-mt-16 space-y-12 pb-24 pt-12`}>
-          <h2 className="text-accent">The story in three parts</h2>
+          <h2 className="text-accent">Three things this project showed</h2>
           <Stories data={data} />
           <HowItWorks />
         </div>
@@ -564,10 +614,11 @@ export default function Dashboard({ data }: { data: DemoIndex }) {
       <main className={wrap}>
         <div className="space-y-2 pt-24">
           <h2 className="text-accent">The evidence</h2>
-          <p className={muted}>Everything above is backed by saved runs. Versions, hashes and settings sit behind the Details toggles.</p>
+          <p className={muted}>These are the saved test results behind the story above. Technical details sit in the Details boxes.</p>
         </div>
         <Results data={data} />
-        <Section id="conversations" title="Conversations" intro="Click a verdict to see the exact sentence it's based on.">
+        <Section id="conversations" title="Read the conversations yourself" lead="Every test conversation is saved. Pick one to see what the customer said, how the support AI replied and how the AI grader marked it.">
+          <p>Click a verdict to see the exact sentence it&apos;s based on.</p>
           <Viewer sets={data.sets} titles={Object.fromEntries(criterion)} startKey={start?.key} />
         </Section>
         <Trust data={data} />
