@@ -49,14 +49,16 @@ describe("dashboard headline numbers match the data", () => {
 
   it("the review of the disagreements leaves the raw figure alone", () => {
     const r = compare(text(SHEET), json(ANSWER_KEY) as AnswerKey);
-    const adj = json("calibration", "adjudication-2026-12-10-sheet.json") as { rulings: { who_was_right: string }[] };
+    const adj = json("calibration", "adjudication-2026-12-10-sheet.json") as { rulings: { who_was_right: string; wrong_criterion?: boolean }[] };
     const judgeRight = adj.rulings.filter((x) => x.who_was_right === "judge").length;
     expect(adj.rulings).toHaveLength(r.disagreements.length);
     expect(index.human_check.review!.rubric_since).toMatch(/^[0-9a-f]{10}$/);
     expect(index.planted.judge_version).toMatch(/^[0-9a-f]{10}$/);
     expect(index.human_check.result!.overall).toEqual(r.overall);
     const summary = /data-review="summary"[^>]*>(.*?)<\/p>/.exec(html)![1].replace(/<!-- -->/g, "");
-    expect(summary).toBe(`${r.overall.agreed}/${r.overall.compared} raw; on review the judge was right in ${judgeRight} of ${adj.rulings.length} disagreements.`);
+    const wrong = adj.rulings.filter((x) => x.wrong_criterion).length;
+    expect(wrong).toBe(1);
+    expect(summary).toBe(`${r.overall.agreed}/${r.overall.compared} raw. On review: the judge caught a real error in ${judgeRight} of the ${adj.rulings.length} disagreements (in one it named the wrong criterion); the human was right in ${adj.rulings.length - judgeRight}.`);
   });
 
   it("the earlier agreement figure in the trust section", () => {

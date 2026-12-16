@@ -109,6 +109,8 @@ function Results({ data }: { data: DemoIndex }) {
   );
 }
 
+const NUMBER_WORDS = ["none", "one", "two", "three", "four", "five"];
+
 function Trust({ data }: { data: DemoIndex }) {
   const { calibration: cal, planted, human_check: human } = data;
   return (
@@ -128,7 +130,7 @@ function Trust({ data }: { data: DemoIndex }) {
           {human.review && (
             <>
               <p className="text-sm font-semibold" data-review="summary">
-                {human.result.overall.agreed}/{human.result.overall.compared} raw; on review the judge was right in {human.review.judge_right} of {human.review.of} disagreements.
+                {human.result.overall.agreed}/{human.result.overall.compared} raw. On review: the judge caught a real error in {human.review.judge_right} of the {human.review.of} disagreements (in {NUMBER_WORDS[human.review.rulings.filter((r) => r.wrong_criterion).length] ?? "some"} it named the wrong criterion); the human was right in {human.review.of - human.review.judge_right}.
               </p>
               <ul className="list-disc pl-5 text-sm">
                 {human.review.rulings.map((r) => (
