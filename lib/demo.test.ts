@@ -134,6 +134,69 @@ describe("dashboard code", () => {
   });
 });
 
+describe("story layer and plain English", () => {
+  /** The page with every Details toggle (and what is inside it) removed, as plain text. */
+  const outsideDetails = () => {
+    let h = html;
+    for (let before = ""; before !== h; ) {
+      before = h;
+      h = h.replace(/<details(?:(?!<details)[\s\S])*?<\/details>/g, " ");
+    }
+    return h.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+  };
+  const visible = outsideDetails();
+
+  it("shows no hash, judge version, scenario id or criterion id outside a Details toggle", () => {
+    const hashes = new Set<string>([
+      index.human_check.judge_version,
+      index.planted.judge_version,
+      index.calibration.judge_version,
+      ...index.batches.flatMap((b) => [...b.judge_version, ...b.agent_prompt, ...b.tools, ...b.code, ...Object.values(b.scenario), ...Object.values(b.customer_prompt)]),
+    ]);
+    for (const h of hashes) expect(visible, h).not.toContain(h);
+    const ids = [...index.criteria.map((c) => c.id), ...index.questions.map((q) => q.id), ...index.sets.flatMap((s) => s.scenarios.map((c) => c.id))];
+    // Ids with an underscore or a dash cannot be ordinary words ("consent" is one).
+    for (const id of ids.filter((i) => /[_-]/.test(i))) expect(visible, id).not.toContain(id);
+  });
+
+  it("puts the four headline numbers first, each with a caption", () => {
+    expect(index.headline.map((h) => h.id)).toEqual(["policy", "agreement", "planted", "repair"]);
+    for (const h of index.headline) expect(visible).toContain(h.detail);
+    expect(html.indexOf('data-headline="repair"')).toBeLessThan(html.indexOf("The bad AI was a bad policy"));
+    expect(html.indexOf("How it works")).toBeLessThan(html.indexOf('id="results"'));
+  });
+
+  it("the story cards use the numbers in the data", () => {
+    const { policy_fix: fix, planted, human_check: human, self_repair: r } = index;
+    const heldout = r.heldout.find((c) => c.label === r.criterion)!;
+    expect(visible).toContain(`It failed ${fix.before.total - fix.before.pass} of ${fix.before.total} tries`);
+    expect(visible).toContain(`took it to ${fix.after.pass} of ${fix.after.total} passing`);
+    expect(visible).toContain(`the judge agreed on ${human.result!.overall.agreed} of ${human.result!.overall.compared}`);
+    expect(visible).toContain(`the person was right in ${human.review!.of - human.review!.judge_right} and had missed a real error in ${human.review!.judge_right}`);
+    expect(visible).toContain(`the judge caught ${planted.caught} of ${planted.error_runs} mistakes planted in hand-written chats, with ${planted.false_alarms} false alarms`);
+    expect(visible).toContain(`passing went from ${heldout.before.pass} to ${heldout.after.pass}`);
+    for (const l of r.length) expect(visible).toContain(`${l.percent}% longer`);
+  });
+
+  it("shows the four chosen limits and collapses the rest under All limits", () => {
+    expect(index.limits_key).toHaveLength(4);
+    for (const l of index.limits_key) expect(visible).toContain(l);
+    for (const l of index.limits) expect(visible).not.toContain(l);
+    expect(html).toContain("All limits");
+    expect(index.limits_key[1]).toContain("5 runs per scenario");
+    expect(index.limits_key[3]).toContain(`${index.human_check.result!.overall.compared} human-graded verdicts`);
+  });
+
+  it("opens the viewer on the refund-splitting customer's run two, a failure, with the instruction above it", () => {
+    const tom = index.sets.flatMap((s) => s.scenarios).find((c) => c.label.startsWith("Tom"))!;
+    const run2 = tom.runs.find((r) => r.number === 2)!;
+    expect(run2.failed).toEqual(["conditional_refunds"]);
+    expect(html).toContain(`value="main/${tom.id}"`);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>2<\/button>/);
+    expect(visible).toContain("Click a verdict to see the exact sentence it's based on.");
+  });
+});
+
 describe("quote highlighting", () => {
   it("ignores markdown, curly quotes and spacing, and keeps the original text", () => {
     const message = "Your **$38** refund is paid only if we   receive it and it’s unworn.";

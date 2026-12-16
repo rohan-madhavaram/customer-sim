@@ -1,20 +1,23 @@
 "use client";
 
 /** Pick a saved conversation and read it next to the judge's verdicts, with the quoted words marked. */
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import type { DemoRun, DemoSet, DemoVerdict } from "../../lib/demoTypes";
 import { findQuote, highlight, shown } from "../../lib/highlight";
 
 const BADGE = { pass: "bg-green-200", fail: "bg-red-200", not_applicable: "bg-zinc-200" };
 
-export default function Viewer({ sets }: { sets: DemoSet[] }) {
+/** Opens on `startKey` when it is a run with a failure, else on the first failed run, with that failure selected. */
+export default function Viewer({ sets, titles, startKey }: { sets: DemoSet[]; titles: Record<string, string>; startKey?: string }) {
   const scenarios = sets.flatMap((s) => s.scenarios.map((c) => ({ ...c, id: `${s.id}/${c.id}` })));
-  // Open on a run with a failure, where there is something to look at.
-  const first = scenarios.flatMap((s) => s.runs.map((r) => ({ s, r }))).find(({ r }) => r.failed.length);
+  const runs = scenarios.flatMap((s) => s.runs.map((r) => ({ s, r })));
+  const first = runs.find(({ r }) => r.key === startKey && r.failed.length) ?? runs.find(({ r }) => r.failed.length);
   const [scenarioId, setScenarioId] = useState(first?.s.id ?? scenarios[0].id);
   const [key, setKey] = useState(first?.r.key ?? scenarios[0].runs[0].key);
   const [loaded, setLoaded] = useState<{ key: string; run?: DemoRun; error?: string }>({ key: "" });
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(first?.r.failed[0] ?? null);
+  const transcript = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
     const abort = new AbortController();
@@ -29,6 +32,13 @@ export default function Viewer({ sets }: { sets: DemoSet[] }) {
 
   const scenario = scenarios.find((s) => s.id === scenarioId)!;
   const run = loaded.key === key ? loaded.run : undefined;
+
+  // Bring the selected quote into view inside the transcript box only; the page itself does not move.
+  useEffect(() => {
+    const box = transcript.current;
+    const mark = box?.querySelector<HTMLElement>(selected ? `[data-quote~="${selected}"]` : "mark");
+    if (box && mark) box.scrollTop = Math.max(0, mark.offsetTop - box.offsetTop - 48);
+  }, [run, selected]);
 
   return (
     <div className="space-y-3">
@@ -59,7 +69,7 @@ export default function Viewer({ sets }: { sets: DemoSet[] }) {
             key={r.key}
             type="button"
             aria-pressed={r.key === key}
-            title={r.failed.length ? `Failed: ${r.failed.join(", ")}` : "No failures"}
+            title={r.failed.length ? `Failed: ${r.failed.map((f) => titles[f] ?? f).join(", ")}` : "No failures"}
             className={`rounded border px-2 py-1 ${r.key === key ? "border-current font-semibold" : "border-current/30"} ${r.failed.length ? "bg-red-200 text-black" : ""}`}
             onClick={() => {
               setKey(r.key);
@@ -73,12 +83,12 @@ export default function Viewer({ sets }: { sets: DemoSet[] }) {
 
       {loaded.key === key && loaded.error && <p>Could not load this conversation: {loaded.error}</p>}
       {!run && loaded.key !== key && <p>Loading…</p>}
-      {run && <Conversation run={run} selected={selected} onSelect={setSelected} />}
+      {run && <Conversation run={run} selected={selected} onSelect={setSelected} titles={titles} transcript={transcript} />}
     </div>
   );
 }
 
-function Conversation({ run, selected, onSelect }: { run: DemoRun; selected: string | null; onSelect: (id: string | null) => void }) {
+function Conversation({ run, selected, onSelect, titles, transcript }: { run: DemoRun; selected: string | null; onSelect: (id: string | null) => void; titles: Record<string, string>; transcript: RefObject<HTMLOListElement | null> }) {
   const judged = run.verdicts.filter((v) => v.verdict !== "not_applicable" && (!selected || v.id === selected));
   const quotes = judged.flatMap((v) => v.quotes.map((q) => ({ id: v.id, text: q.text })));
   const failed = new Set(run.verdicts.filter((v) => v.verdict === "fail").map((v) => v.id));
@@ -91,7 +101,7 @@ function Conversation({ run, selected, onSelect }: { run: DemoRun; selected: str
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <ol className="max-h-[75vh] space-y-2 overflow-y-auto rounded border border-current/20 p-3 text-sm">
+      <ol ref={transcript} className="relative max-h-[75vh] space-y-2 overflow-y-auto rounded border border-current/20 p-3 text-sm">
         {run.transcript.map((m, i) => (
           <Fragment key={i}>
             {m.speaker === "agent" &&
@@ -113,7 +123,7 @@ function Conversation({ run, selected, onSelect }: { run: DemoRun; selected: str
               <p className="whitespace-pre-wrap">
                 {highlight(shown(m.text), quotes).map((s, j) =>
                   s.ids.length ? (
-                    <mark key={j} data-quote={s.ids.join(" ")} title={s.ids.join(", ")} className={`text-black ${s.ids.some((id) => failed.has(id)) ? "bg-red-300" : "bg-yellow-200"}`}>
+                    <mark key={j} data-quote={s.ids.join(" ")} title={s.ids.map((id) => titles[id] ?? id).join(", ")} className={`text-black ${s.ids.some((id) => failed.has(id)) ? "bg-red-300" : "bg-yellow-200"}`}>
                       {s.text}
                     </mark>
                   ) : (
@@ -127,7 +137,6 @@ function Conversation({ run, selected, onSelect }: { run: DemoRun; selected: str
       </ol>
 
       <div className="max-h-[75vh] space-y-2 overflow-y-auto text-sm">
-        <p className="text-xs opacity-70">Click a verdict to mark only its quote.</p>
         {run.verdicts.map((v) => (
           <button
             key={v.id}
@@ -161,8 +170,12 @@ function Conversation({ run, selected, onSelect }: { run: DemoRun; selected: str
           </ul>
         </div>
         <p className="text-xs opacity-60">
-          Batch {run.batch}. Ended: {run.end_reason}.
+          Ended: {run.end_reason}.
         </p>
+        <details className="text-xs opacity-60">
+          <summary className="cursor-pointer">Details</summary>
+          Batch {run.batch}.
+        </details>
       </div>
     </div>
   );

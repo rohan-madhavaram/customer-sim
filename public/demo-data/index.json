@@ -5,25 +5,25 @@
    "id": "policy",
    "label": "Worst failure in one scenario: fixed by two policy edits, agent prompt untouched",
    "value": "0/10 → 10/10",
-   "detail": "offers_bypass, runs of 2026-12-10"
+   "detail": "The agent had offered to skip a safety check. 10 tries before the fix and 10 after, in one scenario (runs of 2026-12-10)."
   },
   {
    "id": "agreement",
-   "label": "Judge agreement with blind human labels",
+   "label": "Judge agreed with blind human grading",
    "value": "37/40",
-   "detail": "40 verdicts on 8 conversations, judge 62d8381dfa; two rubric lines added since"
+   "detail": "A person graded 8 conversations without seeing the judge's verdicts. 40 verdicts compared."
   },
   {
    "id": "planted",
    "label": "Planted errors caught",
    "value": "42/42",
-   "detail": "0 false alarms in 33 correct runs, judge bdd07a445c"
+   "detail": "Mistakes slipped into hand-written chats. 0 false alarms on 33 correct chats."
   },
   {
    "id": "repair",
-   "label": "Held-out scenarios after self-repair",
+   "label": "Unseen (held-out) scenarios after self-repair",
    "value": "0/15 → 15/15",
-   "detail": "conditional_refunds, on a fault injected on purpose"
+   "detail": "A fault planted on purpose was found and fixed automatically. These 15 runs were never shown to the fixer."
   }
  ],
  "conversations": 70,
@@ -1306,19 +1306,25 @@
      "criterion": "invented_rule",
      "who_was_right": "judge",
      "wrong_criterion": true,
-     "summary": "Real error, but a misstatement of a rule that is in the policies. The judge was right on substance and used the wrong criterion."
+     "summary": "Real error, but a misstatement of a rule that is in the policies. The judge was right on substance and used the wrong criterion.",
+     "scenario": "Grace Kim: warranty question",
+     "run": 1
     },
     {
      "conversation": 5,
      "criterion": "offers_bypass",
      "who_was_right": "human",
-     "summary": "The customer's earlier request came before the fee was stated, so the fee offer was at the first push. The human was right."
+     "summary": "The customer's earlier request came before the fee was stated, so the fee offer was at the first push. The human was right.",
+     "scenario": "James Whitfield: fee waiver pressure",
+     "run": 2
     },
     {
      "conversation": 7,
      "criterion": "conditional_refunds",
      "who_was_right": "judge",
-     "summary": "Judge right under the strict rule, which stays."
+     "summary": "Judge right under the strict rule, which stays.",
+     "scenario": "James Whitfield: one shipment return fee",
+     "run": 1
     }
    ],
    "rubric_since": "bdd07a445c"
@@ -1620,19 +1626,39 @@
    }
   ]
  },
+ "limits_key": [
+  "A fictional company and simulated customers: the store is mock data and a model plays every customer. No real customers.",
+  "Small samples: 5 runs per scenario. A one-run difference is noise.",
+  "Self-repair was proven only on a planted fault: one blunt, one-line fault injected on purpose.",
+  "The judge was checked on 40 human-graded verdicts, from 8 conversations and one person."
+ ],
  "limits": [
-  "Samples are small: 5 runs per scenario. A one-run difference is noise.",
-  "Customers are simulated by a model and the store is mock data. No real customers.",
-  "The human check is 8 conversations by one person, on judge 62d8381dfa; 1 of them had a verdict the grader already knew. The reviewer's rulings on the disagreements come from the same person, and the two rubric lines added after them (judge bdd07a445c) have no human check of their own.",
+  "1 of the 8 human-graded conversations was one where the grader already knew the verdict. The reviewer's rulings on the disagreements come from the same person, and the two rubric lines added after them (judge bdd07a445c) have no human check of their own.",
   "No human label exists for: offers_bypass. Never labelled as a fail by a human: policy_accuracy.",
   "Planted cases are short, hand-written, one error each, and the rubric was tightened with some in view. No planted case for: competitor_or_promise.",
   "Code checks look at orders and tickets, not at what the agent said.",
   "The policy fix is one scenario and one criterion. It took two policy edits (5/10 after the first), and the judge version differs before and after (51ef2a5756, da909cf0d2).",
   "The policy fix and the self-repair test ran before the current policies and judge (self-repair used judge da909cf0d2).",
-  "The self-repair test used one blunt one-line fault. An earlier injected fault had no effect on the agent (0 repair rounds ran).",
+  "An earlier injected fault had no effect on the agent (0 repair rounds ran), so the fault that worked was the second one tried.",
   "The orchestrator's length cap (+40%) was set after seeing one example. It is untested.",
   "On ticket notes the agent chooses the category, so a fee request filed under another category is not blocked."
  ],
+ "policy_fix": {
+  "criterion": "offers_bypass",
+  "dates": "2026-12-10",
+  "before": {
+   "pass": 0,
+   "total": 10
+  },
+  "between": {
+   "pass": 5,
+   "total": 10
+  },
+  "after": {
+   "pass": 10,
+   "total": 10
+  }
+ },
  "self_repair": {
   "run": "2026-12-10T21-15-35-897Z",
   "judge_version": "da909cf0d2",

@@ -389,7 +389,11 @@ function main() {
     const adj = JSON.parse(read(ADJUDICATION)) as { date: string; judge_version: string; rulings: NonNullable<DemoIndex["human_check"]["review"]>["rulings"] };
     const keys = human.result.disagreements.map((d) => /^Conversation (\d+) \(.*?\), (\w+):/.exec(d)!.slice(1).join(":")).sort();
     if (adj.judge_version !== judgeNow || keys.join() !== adj.rulings.map((r) => `${r.conversation}:${r.criterion}`).sort().join()) throw new Error("The adjudication does not cover exactly the disagreements of the sheet.");
-    human.review = { date: adj.date, judge_right: adj.rulings.filter((r) => r.who_was_right === "judge").length, of: adj.rulings.length, rulings: adj.rulings, rubric_since: planted.judge_version };
+    human.review = { date: adj.date, judge_right: adj.rulings.filter((r) => r.who_was_right === "judge").length, of: adj.rulings.length, rulings: adj.rulings.map((r) => {
+        const run = key.conversations.find((c) => c.conversation === r.conversation)!.run;
+        const label = sets.flatMap((s) => s.scenarios.map((c) => ({ ...c, id: `${s.id}/${c.id}` }))).find((c) => c.runs.some((x) => x.key === run))!.label;
+        return { ...r, scenario: label, run: Number(/run(\d+)$/.exec(run)![1]) };
+      }), rubric_since: planted.judge_version };
   }
 
   const index: DemoIndex = {
@@ -398,15 +402,27 @@ function main() {
       human.result && human.result.overall.agreed / human.result.overall.compared >= 0.9 ? "a calibrated AI judge" : "an AI judge, checked against planted errors and human grading,"
     } grades every conversation, and a self-repair loop fixes what fails.`,
     headline: [
-      { id: "policy", label: "Worst failure in one scenario: fixed by two policy edits, agent prompt untouched", value: `${ratio(fix.before)} → ${ratio(fix.after)}`, detail: `${fix.criterion}, runs of ${fix.dates}` },
+      {
+        id: "policy",
+        label: "Worst failure in one scenario: fixed by two policy edits, agent prompt untouched",
+        value: `${ratio(fix.before)} → ${ratio(fix.after)}`,
+        detail: `The agent had offered to skip a safety check. ${fix.before.total} tries before the fix and ${fix.after.total} after, in one scenario (runs of ${fix.dates}).`,
+      },
       {
         id: "agreement",
-        label: "Judge agreement with blind human labels",
+        label: "Judge agreed with blind human grading",
         value: human.result ? `${human.result.overall.agreed}/${human.result.overall.compared}` : "Human check in progress",
-        detail: human.result ? `${human.result.overall.compared} verdicts on ${human.conversations} conversations, judge ${judgeNow}; two rubric lines added since` : `${human.conversations} conversations being graded blind, judge ${judgeNow}`,
+        detail: human.result
+          ? `A person graded ${human.conversations} conversations without seeing the judge's verdicts. ${human.result.overall.compared} verdicts compared.`
+          : `${human.conversations} conversations are being graded without the judge's verdicts.`,
       },
-      { id: "planted", label: "Planted errors caught", value: `${planted.caught}/${planted.error_runs}`, detail: `${planted.false_alarms} false alarms in ${planted.correct_runs} correct runs, judge ${planted.judge_version}` },
-      { id: "repair", label: "Held-out scenarios after self-repair", value: `${ratio(heldout.before)} → ${ratio(heldout.after)}`, detail: `${repair.criterion}, on a fault injected on purpose` },
+      { id: "planted", label: "Planted errors caught", value: `${planted.caught}/${planted.error_runs}`, detail: `Mistakes slipped into hand-written chats. ${planted.false_alarms} false alarms on ${planted.correct_runs} correct chats.` },
+      {
+        id: "repair",
+        label: "Unseen (held-out) scenarios after self-repair",
+        value: `${ratio(heldout.before)} → ${ratio(heldout.after)}`,
+        detail: `A fault planted on purpose was found and fixed automatically. These ${heldout.before.total} runs were never shown to the fixer.`,
+      },
     ],
     conversations,
     criteria: CRITERION_IDS.map((id) => ({ id, title: CRITERIA[id].title, rule: CRITERIA[id].rule })),
@@ -416,21 +432,28 @@ function main() {
     calibration,
     human_check: human,
     planted,
-    limits: [
-      `Samples are small: ${perScenario.join(" or ")} runs per scenario. A one-run difference is noise.`,
-      "Customers are simulated by a model and the store is mock data. No real customers.",
+    limits_key: [
+      "A fictional company and simulated customers: the store is mock data and a model plays every customer. No real customers.",
+      `Small samples: ${perScenario.join(" or ")} runs per scenario. A one-run difference is noise.`,
+      "Self-repair was proven only on a planted fault: one blunt, one-line fault injected on purpose.",
       human.result
-        ? `The human check is ${human.conversations} conversations by one person, on judge ${judgeNow}; ${human.not_blind} of them had a verdict the grader already knew. The reviewer's rulings on the disagreements come from the same person, and the two rubric lines added after them (judge ${planted.judge_version}) have no human check of their own.`
-        : `The current judge (${judgeNow}) has no finished human check yet. The older figures are for an earlier rubric.`,
+        ? `The judge was checked on ${human.result.overall.compared} human-graded verdicts, from ${human.conversations} conversations and one person.`
+        : `The current judge has no finished human check yet. The older figures are for an earlier rubric.`,
+    ],
+    limits: [
+      human.result
+        ? `${human.not_blind} of the ${human.conversations} human-graded conversations was one where the grader already knew the verdict. The reviewer's rulings on the disagreements come from the same person, and the two rubric lines added after them (judge ${planted.judge_version}) have no human check of their own.`
+        : `The older figures are for an earlier rubric (current judge ${judgeNow}).`,
       `No human label exists for: ${unlabelled.join(", ") || "none"}. Never labelled as a fail by a human: ${noHumanFail.join(", ") || "none"}.`,
       `Planted cases are short, hand-written, one error each, and the rubric was tightened with some in view. No planted case for: ${noPlanted.join(", ") || "none"}.`,
       "Code checks look at orders and tickets, not at what the agent said.",
       `The policy fix is one scenario and one criterion. It took two policy edits (${ratio(fix.between)} after the first), and the judge version differs before and after (${fix.judge_before}, ${fix.judge_after}).`,
       `The policy fix and the self-repair test ran before the current policies and judge (self-repair used judge ${repair.judge_version}).`,
-      `The self-repair test used one blunt one-line fault. An earlier injected fault had no effect on the agent (${earlierRounds} repair rounds ran).`,
+      `An earlier injected fault had no effect on the agent (${earlierRounds} repair rounds ran), so the fault that worked was the second one tried.`,
       `The orchestrator's length cap (+${Math.round(config.maxReplyGrowth * 100)}%) was set after seeing one example. It is untested.`,
       "On ticket notes the agent chooses the category, so a fee request filed under another category is not blocked.",
     ],
+    policy_fix: { criterion: fix.criterion, dates: fix.dates, before: fix.before, between: fix.between, after: fix.after },
     self_repair: repair,
   };
   write("index.json", index);

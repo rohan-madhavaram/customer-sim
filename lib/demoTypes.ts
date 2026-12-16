@@ -112,7 +112,7 @@ export interface DemoIndex {
       disagreements: string[];
     };
     // The labeller's review of each disagreement. The raw figure above is never changed by it.
-    review: null | { date: string; judge_right: number; of: number; rulings: { conversation: number; criterion: string; who_was_right: "judge" | "human"; wrong_criterion?: boolean; summary: string }[]; rubric_since: string };
+    review: null | { date: string; judge_right: number; of: number; rulings: { conversation: number; criterion: string; who_was_right: "judge" | "human"; wrong_criterion?: boolean; scenario?: string; run?: number; summary: string }[]; rubric_since: string };
   };
   planted: {
     judge_version: string;
@@ -125,7 +125,9 @@ export interface DemoIndex {
     matched_now: number; // against the expected answers as they are today
     cases: PlantedCase[];
   };
-  limits: string[];
+  limits_key: string[]; // the few shown first
+  limits: string[]; // the rest, collapsed
+  policy_fix: { criterion: string; dates: string; before: Count; between: Count; after: Count };
   self_repair: {
     run: string;
     judge_version: string;
