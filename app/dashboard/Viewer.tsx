@@ -37,7 +37,7 @@ export default function Viewer({ sets, titles, startKey }: { sets: DemoSet[]; ti
   useEffect(() => {
     const box = transcript.current;
     const mark = box?.querySelector<HTMLElement>(selected ? `[data-quote~="${selected}"]` : "mark");
-    if (box && mark) box.scrollTop = Math.max(0, mark.offsetTop - box.offsetTop - 48);
+    if (box && mark) box.scrollTop += mark.getBoundingClientRect().top - box.getBoundingClientRect().top - 80;
   }, [run, selected]);
 
   return (

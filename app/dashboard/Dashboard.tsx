@@ -80,9 +80,9 @@ function Hero({ data }: { data: DemoIndex }) {
       <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {data.headline.map((h) => (
           <div key={h.id} data-headline={h.id} className="flex flex-col gap-2 rounded-xl border border-current/20 p-4">
-            <dt className="text-sm font-medium">{h.label}</dt>
-            <dd className="text-4xl font-semibold tabular-nums leading-tight">{h.value}</dd>
-            <dd className={`text-sm ${grey}`}>{h.detail}</dd>
+            <dt className="order-2 text-sm font-medium">{h.label}</dt>
+            <dd className="order-1 text-4xl font-semibold tabular-nums leading-tight">{h.value}</dd>
+            <dd className={`order-3 text-sm ${grey}`}>{h.detail}</dd>
           </div>
         ))}
       </dl>
@@ -150,7 +150,7 @@ function HowItWorks() {
           </li>
         ))}
       </ol>
-      <p className={`text-sm ${grey}`}>The judge also reads every chat the repaired agent has, so a fix is graded by the same rules that found the problem.</p>
+      <p className={`text-sm ${grey}`}>The judge grades every rerun too, so a fix is judged by the same rules that found the problem.</p>
     </div>
   );
 }
