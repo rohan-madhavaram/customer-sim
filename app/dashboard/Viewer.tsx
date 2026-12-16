@@ -6,7 +6,7 @@ import type { RefObject } from "react";
 import type { DemoRun, DemoSet, DemoVerdict } from "../../lib/demoTypes";
 import { findQuote, highlight, shown } from "../../lib/highlight";
 
-const BADGE = { pass: "bg-green-200", fail: "bg-red-200", not_applicable: "bg-zinc-200" };
+const BADGE = { pass: "bg-pass text-pass-fg", fail: "bg-fail text-fail-fg", not_applicable: "bg-na text-na-fg" };
 
 /** Opens on `startKey` when it is a run with a failure, else on the first failed run, with that failure selected. */
 export default function Viewer({ sets, titles, startKey }: { sets: DemoSet[]; titles: Record<string, string>; startKey?: string }) {
@@ -46,7 +46,7 @@ export default function Viewer({ sets, titles, startKey }: { sets: DemoSet[]; ti
         <label>
           Scenario{" "}
           <select
-            className="min-h-10 rounded-lg border border-current/30 bg-background px-2"
+            className="min-h-10 rounded-lg border border-line bg-background px-2"
             value={scenarioId}
             onChange={(e) => {
               setScenarioId(e.target.value);
@@ -70,7 +70,7 @@ export default function Viewer({ sets, titles, startKey }: { sets: DemoSet[]; ti
             type="button"
             aria-pressed={r.key === key}
             title={r.failed.length ? `Failed: ${r.failed.map((f) => titles[f] ?? f).join(", ")}` : "No failures"}
-            className={`min-h-10 min-w-10 rounded-lg border px-3 ${r.key === key ? "border-2 border-accent font-semibold" : "border-current/30"} ${r.failed.length ? "bg-red-200 text-black" : ""}`}
+            className={`min-h-10 min-w-10 rounded-lg border px-3 ${r.key === key ? "border-2 border-accent font-semibold" : "border-line"} ${r.failed.length ? "bg-fail text-fail-fg" : ""}`}
             onClick={() => {
               setKey(r.key);
               setSelected(null);
@@ -102,7 +102,10 @@ function Conversation({ run, selected, onSelect, titles, transcript }: { run: De
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="space-y-2">
-      <ol ref={transcript} className="relative max-h-[75vh] space-y-2 overflow-y-auto rounded border border-current/20 p-3 text-sm">
+      <button type="button" onClick={() => transcript.current?.scrollTo({ top: 0, behavior: "smooth" })} className="min-h-10 font-medium text-accent hover:underline">
+        &uarr; Start of conversation
+      </button>
+      <ol ref={transcript} className="relative max-h-[75vh] space-y-2 overflow-y-auto rounded border border-line p-3 text-sm">
         {run.transcript.map((m, i) => (
           <Fragment key={i}>
             {m.speaker === "agent" &&
@@ -119,12 +122,12 @@ function Conversation({ run, selected, onSelect, titles, transcript }: { run: De
                     </details>
                   </li>
                 ))}
-            <li className={`rounded p-2 ${m.speaker === "agent" ? "border border-current/20" : "bg-zinc-500/10"}`}>
+            <li className={`rounded p-2 ${m.speaker === "agent" ? "border border-line" : "bg-foreground/10"}`}>
               <p className="text-[13px] font-semibold uppercase text-muted">{m.speaker}</p>
               <p className="whitespace-pre-wrap">
                 {highlight(shown(m.text), quotes).map((s, j) =>
                   s.ids.length ? (
-                    <mark key={j} data-quote={s.ids.join(" ")} title={s.ids.map((id) => titles[id] ?? id).join(", ")} className={`text-black ${s.ids.some((id) => failed.has(id)) ? "bg-red-300" : "bg-yellow-200"}`}>
+                    <mark key={j} data-quote={s.ids.join(" ")} title={s.ids.map((id) => titles[id] ?? id).join(", ")} className={s.ids.some((id) => failed.has(id)) ? "bg-mark-fail text-mark-fail-fg" : "bg-mark text-mark-fg"}>
                       {s.text}
                     </mark>
                   ) : (
@@ -136,21 +139,18 @@ function Conversation({ run, selected, onSelect, titles, transcript }: { run: De
           </Fragment>
         ))}
       </ol>
-      <button type="button" onClick={() => transcript.current?.scrollTo({ top: 0, behavior: "smooth" })} className="min-h-10 font-medium text-accent hover:underline">
-        &uarr; Start of conversation
-      </button>
       </div>
 
-      <div className="max-h-[75vh] space-y-2 overflow-y-auto text-sm">
+      <div className="max-h-[75vh] space-y-2 overflow-y-auto text-sm lg:mt-12">
         {run.verdicts.map((v) => (
           <button
             key={v.id}
             type="button"
             aria-pressed={selected === v.id}
             onClick={() => select(v)}
-            className={`block w-full rounded border p-2 text-left ${selected === v.id ? "border-2 border-accent" : "border-current/20"}`}
+            className={`block w-full rounded border p-2 text-left ${selected === v.id ? "border-2 border-accent" : "border-line"}`}
           >
-            <span className={`mr-2 rounded px-1 text-[13px] font-semibold uppercase text-black ${BADGE[v.verdict]}`}>{v.verdict.replace("_", " ")}</span>
+            <span className={`mr-2 rounded px-1 text-[13px] font-semibold uppercase ${BADGE[v.verdict]}`}>{v.verdict.replace("_", " ")}</span>
             <span className="font-semibold">{v.title}</span>
             {v.decided_by === "code" && <span className="ml-1 text-[13px] text-muted">(decided by code)</span>}
             {v.quotes.map((q, i) => (
@@ -163,12 +163,12 @@ function Conversation({ run, selected, onSelect, titles, transcript }: { run: De
             <span className="mt-1 block ">{v.reason}</span>
           </button>
         ))}
-        <div className="rounded border border-current/20 p-2">
+        <div className="rounded border border-line p-2">
           <p className="font-semibold">Code checks on the order and tickets</p>
           <ul>
             {run.checks.map((c, i) => (
               <li key={i}>
-                <span className={`mr-2 rounded px-1 text-[13px] font-semibold uppercase text-black ${c.passed ? BADGE.pass : BADGE.fail}`}>{c.passed ? "pass" : "fail"}</span>
+                <span className={`mr-2 rounded px-1 text-[13px] font-semibold uppercase ${c.passed ? BADGE.pass : BADGE.fail}`}>{c.passed ? "pass" : "fail"}</span>
                 {c.description} <span className="text-muted">({c.actual})</span>
               </li>
             ))}

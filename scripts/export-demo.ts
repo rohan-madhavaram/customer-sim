@@ -397,10 +397,8 @@ function main() {
   }
 
   const index: DemoIndex = {
-    // "Calibrated" only once a finished blind check reaches 90% agreement.
-    description: `A flight simulator for customer-service AI: simulated customers stress-test a support agent, ${
-      human.result && human.result.overall.agreed / human.result.overall.compared >= 0.9 ? "a calibrated AI judge" : "an AI judge, checked against planted errors and human grading,"
-    } grades every conversation, and a self-repair loop fixes what fails.`,
+    description:
+      "An automated testing system for AI customer-service agents. AI-played customers hold realistic conversations with a support agent for a fictional outdoor retailer. A second AI grades every conversation against the store's refund policy and quotes the exact sentence behind each grade. When the agent fails, a third AI rewrites its instructions and keeps the change only if the scores improve.",
     headline: [
       {
         id: "policy",

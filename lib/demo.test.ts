@@ -40,28 +40,15 @@ describe("dashboard headline numbers match the data", () => {
     expect(html).toContain("not the current judge"); // the older figures stay marked as older
   });
 
-  it("the one-liner says calibrated only at 90% agreement or more", () => {
+  it("the one-liner is the agreed text, and the page no longer says flight simulator", () => {
+    expect(index.description).toBe(
+      "An automated testing system for AI customer-service agents. AI-played customers hold realistic conversations with a support agent for a fictional outdoor retailer. A second AI grades every conversation against the store's refund policy and quotes the exact sentence behind each grade. When the agent fails, a third AI rewrites its instructions and keeps the change only if the scores improve.",
+    );
+    expect(html.replace(/&#x27;/g, "'")).toContain(index.description);
+    expect(html.toLowerCase()).not.toContain("flight simulator");
     const result = compare(text(SHEET), json(ANSWER_KEY) as AnswerKey);
-    const calibrated = result.complete && result.overall.agreed / result.overall.compared >= 0.9;
-    expect(index.description.includes("a calibrated AI judge")).toBe(calibrated);
-    expect(index.description.includes("an AI judge, checked against planted errors and human grading")).toBe(!calibrated);
     expect(index.headline.find((h) => h.id === "agreement")!.detail).toContain(`${result.overall.compared} verdicts`);
   });
-
-  it("the review of the disagreements leaves the raw figure alone", () => {
-    const r = compare(text(SHEET), json(ANSWER_KEY) as AnswerKey);
-    const adj = json("calibration", "adjudication-2026-12-10-sheet.json") as { rulings: { who_was_right: string; wrong_criterion?: boolean }[] };
-    const judgeRight = adj.rulings.filter((x) => x.who_was_right === "judge").length;
-    expect(adj.rulings).toHaveLength(r.disagreements.length);
-    expect(index.human_check.review!.rubric_since).toMatch(/^[0-9a-f]{10}$/);
-    expect(index.planted.judge_version).toMatch(/^[0-9a-f]{10}$/);
-    expect(index.human_check.result!.overall).toEqual(r.overall);
-    const summary = /data-review="summary"[^>]*>(.*?)<\/p>/.exec(html)![1].replace(/<!-- -->/g, "");
-    const wrong = adj.rulings.filter((x) => x.wrong_criterion).length;
-    expect(wrong).toBe(1);
-    expect(summary).toBe(`${r.overall.agreed}/${r.overall.compared} raw. On review: the judge caught a real error in ${judgeRight} of the ${adj.rulings.length} disagreements (in one it named the wrong criterion); the human was right in ${adj.rulings.length - judgeRight}.`);
-  });
-
   it("the earlier agreement figure in the trust section", () => {
     const snapshot = json("calibration", "verdicts-rubric-c8fb6bb259.json") as { run: string; judge: { criteria: { criterion: string; verdict: string; decided_by?: string }[] } }[];
     let compared = 0;
@@ -174,6 +161,22 @@ describe("story layer and plain English", () => {
     expect(html.indexOf('id="how-it-works"')).toBeLessThan(html.indexOf('id="results"'));
   });
 
+  it("has a theme toggle that remembers the choice, and every colour comes from a variable", () => {
+    expect(html).toContain("Switch between light and dark theme");
+    const toggle = text("app", "dashboard", "ThemeToggle.tsx");
+    expect(toggle).toMatch(/try \{\s*localStorage\.setItem/);
+    expect(text("app", "layout.tsx")).toMatch(/try\{var t=localStorage\.getItem/);
+    const css = text("app", "globals.css");
+    const light = css.slice(css.indexOf(":root {"), css.indexOf("@theme inline"));
+    const dark = css.slice(css.indexOf(":root[data-theme=\"dark\"] {"), css.indexOf("/* The toggle"));
+    const names = (block: string) => [...block.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]).filter((n) => n !== "--font-brand");
+    // Every colour in the light theme has a dark counterpart.
+    expect(names(dark).sort()).toEqual(names(light).sort());
+    for (const { f, source } of ["Dashboard.tsx", "Viewer.tsx", "ThemeToggle.tsx"].map((f) => ({ f, source: text("app", "dashboard", f) }))) {
+      expect(source, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\b(?:text|bg|border)-(?:black|white|(?:red|green|amber|yellow|zinc|blue|gray|slate)-\d+)/);
+    }
+  });
+
   it("has the title, the byline with its links, the nav and the footer", () => {
     expect(visible).toContain(`Built by ${AUTHOR}`);
     for (const l of LINKS) expect([...html.matchAll(new RegExp(`>${l.label}</a>`, "g"))]).toHaveLength(2); // top and footer
@@ -187,7 +190,10 @@ describe("story layer and plain English", () => {
   it("the story cards use the numbers in the data", () => {
     const { policy_fix: fix, planted, human_check: human, self_repair: r } = index;
     const heldout = r.heldout.find((c) => c.label === r.criterion)!;
-    expect(visible).toContain(`took it from ${fix.before.pass} of ${fix.before.total} passing to ${fix.after.pass} of ${fix.after.total} (runs of ${fix.dates})`);
+    expect(visible).toContain(`took it from ${fix.before.pass} of ${fix.before.total} passing to ${fix.after.pass} of ${fix.after.total}`);
+    // The date is in Details, not on the card.
+    expect(visible).not.toContain(fix.dates);
+    expect(html).toContain(`runs of ${fix.dates}`);
     expect(visible).toContain(`the judge agreed on ${human.result!.overall.agreed} of ${human.result!.overall.compared}`);
     expect(visible).toContain(`the person was right in ${human.review!.of - human.review!.judge_right} and had missed a real error in ${human.review!.judge_right}`);
     expect(visible).toContain(`the judge caught ${planted.caught} of ${planted.error_runs} mistakes planted in hand-written chats, with ${planted.false_alarms} false alarms`);

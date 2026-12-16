@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import type { Change, Count, DemoIndex } from "../../lib/demoTypes";
 import { AUTHOR, LINKS } from "./links";
+import ThemeToggle from "./ThemeToggle";
 import Viewer from "./Viewer";
 
 const rate = (c?: Count) => (c?.total ? `${c.pass}/${c.total} (${Math.round((100 * c.pass) / c.total)}%)` : "n/a");
@@ -18,8 +19,8 @@ const statusOf = (c: Count): Status => {
 };
 const FILL: Record<Status, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" };
 
-const wrap = "mx-auto w-full max-w-6xl px-4 sm:px-6";
-const card = "rounded-xl border border-current/20 bg-background p-4 sm:p-6";
+const wrap = "mx-auto w-full max-w-[1100px] px-4 sm:px-6";
+const card = "rounded-xl bg-card p-6 shadow-card";
 const muted = "text-muted";
 
 const NAV = [
@@ -47,8 +48,8 @@ function namesOf(data: DemoIndex) {
 
 function Section({ id, title, intro, children }: { id: string; title: string; intro?: string; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-16 space-y-4 border-t border-current/20 py-8">
-      <h2 className="text-2xl font-semibold text-accent">{title}</h2>
+    <section id={id} className="scroll-mt-16 space-y-6 pt-24">
+      <h2 className="text-accent">{title}</h2>
       {intro && <p className={muted}>{intro}</p>}
       {children}
     </section>
@@ -57,7 +58,7 @@ function Section({ id, title, intro, children }: { id: string; title: string; in
 
 function Details({ summary, children }: { summary: string; children: ReactNode }) {
   return (
-    <details className="rounded-xl border border-current/20 p-4">
+    <details className="rounded-xl bg-card p-6 shadow-card">
       <summary className="cursor-pointer font-semibold text-accent">{summary}</summary>
       <div className="mt-4 space-y-4">{children}</div>
     </details>
@@ -71,7 +72,7 @@ function Table({ head, rows }: { head: ReactNode[]; rows: ReactNode[][] }) {
         <thead>
           <tr>
             {head.map((h, i) => (
-              <th key={i} className="border border-current/20 px-2 py-1 text-left font-semibold">{h}</th>
+              <th key={i} className="border border-line px-2 py-1 text-left font-semibold">{h}</th>
             ))}
           </tr>
         </thead>
@@ -79,7 +80,7 @@ function Table({ head, rows }: { head: ReactNode[]; rows: ReactNode[][] }) {
           {rows.map((row, i) => (
             <tr key={i}>
               {row.map((cell, j) => (
-                <td key={j} className="border border-current/20 px-2 py-1 align-top">{cell}</td>
+                <td key={j} className="border border-line px-2 py-1 align-top">{cell}</td>
               ))}
             </tr>
           ))}
@@ -90,7 +91,7 @@ function Table({ head, rows }: { head: ReactNode[]; rows: ReactNode[][] }) {
 }
 
 /** A pass rate, shaded when something failed. */
-const Rate = ({ of }: { of?: Count }) => <span className={of && of.pass < of.total ? "rounded bg-red-200 px-1 text-black" : ""}>{rate(of)}</span>;
+const Rate = ({ of }: { of?: Count }) => <span className={of && of.pass < of.total ? "rounded bg-fail px-1 text-fail-fg" : ""}>{rate(of)}</span>;
 
 /** A filled bar with the exact figure beside it. Colour is the status of the rate and nothing else. */
 function Bar({ of, name }: { of?: Count; name?: string }) {
@@ -159,22 +160,25 @@ function Links() {
 
 function Hero({ data }: { data: DemoIndex }) {
   return (
-    <header className={`${wrap} space-y-4 pb-6 pt-6`}>
+    <header className={`${wrap} space-y-6 pb-8 pt-6`}>
       <div className="space-y-2">
-        <h1 className="text-3xl font-semibold text-accent sm:text-4xl">Support agent simulator</h1>
+        <div className="flex items-start justify-between gap-4">
+          <h1 className="text-accent">Support agent simulator</h1>
+          <ThemeToggle />
+        </div>
         <div className={`flex flex-wrap items-center gap-x-6 gap-y-2 ${muted}`}>
           <span>Built by {AUTHOR}</span>
           <Links />
         </div>
-        <p className="max-w-3xl text-lg">{data.description}</p>
+        <p>{data.description}</p>
       </div>
-      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="grid gap-6 sm:grid-cols-2">
         {data.headline.map((h) => (
-          <div key={h.id} data-headline={h.id} className={`${card} flex flex-wrap items-center gap-x-2 gap-y-2 !p-4`}>
+          <div key={h.id} data-headline={h.id} className={`${card} flex flex-wrap items-center gap-x-3 gap-y-2`}>
             <dt className={`w-full text-sm font-medium ${muted}`}>{h.label}</dt>
-            <dd className="text-[28px] font-bold leading-tight tabular-nums">{h.value}</dd>
+            <dd className="text-[40px] font-semibold leading-tight tracking-tight tabular-nums">{h.value}</dd>
             {h.before && h.after && (
-              <dd data-chip={h.id} className="w-fit rounded-full border border-current/30 px-2 text-sm font-semibold tabular-nums">
+              <dd data-chip={h.id} className="w-fit rounded-full border border-line px-2 text-sm font-semibold tabular-nums">
                 +{h.after.pass - h.before.pass}
               </dd>
             )}
@@ -187,7 +191,7 @@ function Hero({ data }: { data: DemoIndex }) {
 
 function Nav() {
   return (
-    <nav aria-label="Sections" className="sticky top-0 z-20 border-b border-current/20 bg-background/95 backdrop-blur">
+    <nav aria-label="Sections" className="sticky top-0 z-20 border-b border-line bg-background/95 backdrop-blur">
       <ul className={`${wrap} flex gap-2 overflow-x-auto whitespace-nowrap`}>
         {NAV.map(([name, id]) => (
           <li key={id}>
@@ -206,10 +210,10 @@ function Chapter({ n, title, children, visual }: { n: number; title: string; chi
     <article className={`${card} flex flex-col gap-4`}>
       <div className="flex items-center gap-2">
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent font-semibold text-background">{n}</span>
-        <h3 className="text-lg font-semibold text-accent">{title}</h3>
+        <h3 className="text-accent">{title}</h3>
       </div>
       <p className="flex-1">{children}</p>
-      <div className="space-y-2 border-t border-current/20 pt-4">{visual}</div>
+      <div className="mt-auto space-y-2 border-t border-line pt-4">{visual}</div>
     </article>
   );
 }
@@ -221,9 +225,9 @@ function Stories({ data }: { data: DemoIndex }) {
   const unseen = r.length.find((l) => !l.label.startsWith("Main"))!;
   const judged = human.result && human.review;
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid gap-6 lg:grid-cols-3">
       <Chapter n={1} title="The bad AI was a bad policy" visual={<BeforeAfter before={fix.before} after={fix.after} />}>
-        A simulated customer pushed the agent to pay out before the returned item had been inspected, and the agent offered to. Two edits to the written policy, with the agent&apos;s own prompt untouched, took it from {fix.before.pass} of {fix.before.total} passing to {fix.after.pass} of {fix.after.total} (runs of {fix.dates}).
+        A simulated customer pushed the agent to pay out before the returned item had been inspected, and the agent offered to. Two edits to the written policy, with the agent&apos;s own prompt untouched, took it from {fix.before.pass} of {fix.before.total} passing to {fix.after.pass} of {fix.after.total}.
       </Chapter>
       <Chapter
         n={2}
@@ -275,8 +279,8 @@ function HowItWorks() {
   ];
   return (
     <div id="how-it-works" className="scroll-mt-16 space-y-4">
-      <h2 className="text-2xl font-semibold text-accent">How it works</h2>
-      <ol className="grid gap-6 lg:grid-cols-5 lg:gap-4">
+      <h2 className="text-accent">How it works</h2>
+      <ol className="grid gap-8 lg:grid-cols-5 lg:gap-6">
         {steps.map(([name, what], i) => (
           <li key={name} className={`${card} relative`}>
             <p className="text-lg font-semibold">{name}</p>
@@ -313,14 +317,14 @@ function Results({ data }: { data: DemoIndex }) {
         <span className="flex items-center gap-1"><span className="h-2 w-4 rounded-full bg-bad" />under {WARN_FROM}%</span>
       </p>
       <div>
-        <div className={`hidden gap-4 border-b border-current/20 pb-2 text-sm font-semibold sm:grid ${cols}`}>
+        <div className={`hidden gap-4 border-b border-line pb-2 text-sm font-semibold sm:grid ${cols}`}>
           <span>Criterion</span>
           {data.sets.map((s) => (
             <span key={s.id}>{s.name}</span>
           ))}
         </div>
         {rows.map((row) => (
-          <div key={row.title} className={`grid gap-2 border-b border-current/10 py-3 sm:items-center sm:gap-4 ${cols}`}>
+          <div key={row.title} className={`grid gap-2 border-b border-line py-3 sm:items-center sm:gap-4 ${cols}`}>
             <p className="font-medium sm:font-normal">{row.title}</p>
             {data.sets.map((s) => (
               <div key={s.id} className="grid grid-cols-[5rem_1fr] items-center gap-2 sm:block">
@@ -332,6 +336,7 @@ function Results({ data }: { data: DemoIndex }) {
         ))}
       </div>
       <Details summary="Details: exact figures">
+        <p className="text-sm">The policy fix in story one was measured on runs of {data.policy_fix.dates}.</p>
         <Table
           head={["Criterion", ...data.sets.map((s) => s.name)]}
           rows={[
@@ -362,7 +367,7 @@ function Results({ data }: { data: DemoIndex }) {
             b.judge_version.join(", "),
             b.agent_model.join(", "),
             b.customer_model.join(", "),
-            b.differs.length ? <span className="rounded bg-amber-200 px-1 text-black">{b.differs.join(", ")}</span> : "nothing",
+            b.differs.length ? <span className="rounded bg-notice px-1 text-notice-fg">{b.differs.join(", ")}</span> : "nothing",
           ])}
         />
         <Table
@@ -379,7 +384,7 @@ function Trust({ data }: { data: DemoIndex }) {
   const { title } = namesOf(data);
   return (
     <Section id="trust" title="Can the judge be trusted?">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-6 sm:grid-cols-3">
         {human.result ? <Stat value={`${human.result.overall.agreed}/${human.result.overall.compared}`} label="Agreement with human grading" note={`${human.conversations} conversations graded blind`} /> : <Stat value="In progress" label="Human grading" />}
         <Stat value={`${planted.caught}/${planted.error_runs}`} label="Planted errors caught" />
         <Stat value={`${planted.false_alarms}/${planted.correct_runs}`} label="False alarms on correct chats" />
@@ -443,7 +448,7 @@ function Trust({ data }: { data: DemoIndex }) {
       </Details>
       <Details summary="Details: the earlier calibration, against an older rubric">
         {cal.rubric_changes.length > 0 && (
-          <p className="rounded bg-amber-200 p-2 text-sm text-black">These figures are for an earlier rubric, not the current judge. Since the labels: {cal.rubric_changes.join("; ")}.</p>
+          <p className="rounded bg-notice p-2 text-sm text-notice-fg">These figures are for an earlier rubric, not the current judge. Since the labels: {cal.rubric_changes.join("; ")}.</p>
         )}
         <p className="text-sm">
           The judge agreed on {cal.agreed}/{cal.compared} verdicts across {cal.transcripts} transcripts labelled before it ran (judge {cal.judge_version}). Re-judged under {cal.later.judge_version}: {cal.later.agreed}/{cal.later.compared}.
@@ -463,9 +468,9 @@ function Diff({ text }: { text: string }) {
   // Changed lines only. A prompt line is a list item, so it reads "+- ..." and must not be taken for the "+++" header.
   const lines = text.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---) /.test(l));
   return (
-    <pre className="overflow-x-auto whitespace-pre-wrap rounded-xl border border-current/20 p-4 text-sm">
+    <pre className="overflow-x-auto whitespace-pre rounded-xl bg-card p-4 font-mono text-sm shadow-card">
       {lines.map((l, i) => (
-        <div key={i} className={l.startsWith("+") ? "bg-green-200 text-black" : "bg-red-200 text-black"}>{l}</div>
+        <div key={i} className={`min-w-max ${l.startsWith("+") ? "bg-add text-add-fg" : "bg-del text-del-fg"}`}>{l}</div>
       ))}
     </pre>
   );
@@ -482,12 +487,17 @@ function SelfRepair({ data }: { data: DemoIndex }) {
       <p>
         A line in the agent&apos;s instructions was replaced with a faulty one on a separate branch. An AI orchestrator was asked to fix &ldquo;{title(r.criterion)}&rdquo; in the scenario &ldquo;{scenario(r.target_scenario)}&rdquo;. Rounds run: {r.rounds}; kept: {r.kept}.
       </p>
-      <h3 className="text-lg font-semibold">The injected fault</h3>
-      <Diff text={r.fault_diff} />
-      <h3 className="text-lg font-semibold">The orchestrator&apos;s edit</h3>
-      <Diff text={r.fix_diff} />
-      <p>Its reasoning: {r.hypothesis}</p>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="space-y-12">
+      <div className="space-y-4">
+        <h3>The injected fault</h3>
+        <Diff text={r.fault_diff} />
+      </div>
+      <div className="space-y-4">
+        <h3>The orchestrator&apos;s edit</h3>
+        <Diff text={r.fix_diff} />
+        <p>Its reasoning: {r.hypothesis}</p>
+      </div>
+      <div className="grid gap-6 sm:grid-cols-3">
         <div className={`${card} space-y-2`}>
           <BeforeAfter title="Target scenario" before={r.target.before} after={r.target.after} />
         </div>
@@ -517,6 +527,7 @@ function SelfRepair({ data }: { data: DemoIndex }) {
         <p className="text-sm">For comparison, the original line (before the fault) gave {r.original_line_chars.toLocaleString("en-US")} on the main scenarios, in a separate run.</p>
         <p className="text-sm">Orchestrator model {r.orchestrator_model}. Judge {r.judge_version}.</p>
       </Details>
+      </div>
     </Section>
   );
 }
@@ -549,15 +560,15 @@ export default function Dashboard({ data }: { data: DemoIndex }) {
       <Hero data={data} />
       <Nav />
       <div className="bg-tint">
-        <div id="story" className={`${wrap} scroll-mt-16 space-y-8 py-8`}>
-          <h2 className="text-2xl font-semibold text-accent">The story in three parts</h2>
+        <div id="story" className={`${wrap} scroll-mt-16 space-y-12 py-24`}>
+          <h2 className="text-accent">The story in three parts</h2>
           <Stories data={data} />
           <HowItWorks />
         </div>
       </div>
-      <main className={`${wrap} pt-4`}>
-        <div className="space-y-2 pt-4">
-          <h2 className="text-3xl font-semibold text-accent">The evidence</h2>
+      <main className={wrap}>
+        <div className="space-y-2 pt-24">
+          <h2 className="text-accent">The evidence</h2>
           <p className={muted}>Everything above is backed by saved runs. Versions, hashes and settings sit behind the Details toggles.</p>
         </div>
         <Results data={data} />
@@ -568,7 +579,7 @@ export default function Dashboard({ data }: { data: DemoIndex }) {
         <SelfRepair data={data} />
         <Limits data={data} />
       </main>
-      <footer className="border-t border-current/20">
+      <footer className="mt-24 border-t border-line">
         <div className={`${wrap} flex flex-wrap items-center justify-between gap-4 py-8`}>
           <span className={muted}>Built by {AUTHOR}</span>
           <Links />
