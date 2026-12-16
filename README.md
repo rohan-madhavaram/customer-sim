@@ -2,7 +2,7 @@
 
 An automated testing system for AI customer-service agents. AI-played customers hold realistic conversations with a support agent for a fictional outdoor retailer. A second AI grades every conversation against the store's refund policy and quotes the exact sentence behind each grade. When the agent fails, a third AI rewrites its instructions and keeps the change only if the scores improve.
 
-Live site: **[LIVE_SITE_URL](LIVE_SITE_URL)** (placeholder: replace after deploying)
+Live site: **[customer-sim-phi.vercel.app/dashboard](https://customer-sim-phi.vercel.app/dashboard)**
 
 ## Run it locally
 

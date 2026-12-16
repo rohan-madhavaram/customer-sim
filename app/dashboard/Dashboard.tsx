@@ -150,6 +150,7 @@ function Stat({ value, title, meaning }: { value: ReactNode; title: string; mean
 }
 
 function Links() {
+  if (LINKS.length === 0) return null;
   return (
     <ul className="flex flex-wrap gap-x-6 gap-y-2">
       {LINKS.map((l) => (
