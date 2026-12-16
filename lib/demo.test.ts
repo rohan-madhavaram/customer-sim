@@ -152,9 +152,8 @@ describe("story layer and plain English", () => {
     for (const h of index.headline) {
       expect(h.label.split(/\s+/).length, h.label).toBeLessThanOrEqual(16);
       expect(visible).toContain(h.label);
-      const chip = new RegExp(`data-chip="${h.id}"[^>]*>\\+?(?:<!-- -->)?(\\d+)`).exec(html);
-      if (h.before && h.after) expect(Number(chip![1])).toBe(h.after.pass - h.before.pass);
-      else expect(chip).toBeNull();
+      const chip = new RegExp(`data-chip="${h.id}"`).exec(html);
+      expect(chip).toBeNull(); // no delta chips, so the four labels align
     }
     expect(index.headline.filter((h) => h.before).map((h) => h.id)).toEqual(["policy", "repair"]);
     expect(html.indexOf('data-headline="repair"')).toBeLessThan(html.indexOf("Three things this project showed"));
@@ -195,7 +194,7 @@ describe("story layer and plain English", () => {
     expect(visible).not.toContain(fix.dates);
     expect(html).toContain(`runs of ${fix.dates}`);
     expect(visible).toContain(`they agreed on ${human.result!.overall.agreed} of ${human.result!.overall.compared} calls, and on review the AI was right in ${human.review!.judge_right} of the ${human.review!.of} disagreements`);
-    expect(visible).toContain(`it caught ${planted.caught} of them and raised ${planted.false_alarms} false alarms on ${planted.correct_runs} correct ones`);
+    expect(visible).toContain(`it caught ${planted.caught} of them and raised ${planted.false_alarms} false alarms on ${planted.correct_runs} correct practice chats`);
     expect(visible).toContain(`${heldout.after.pass} of ${heldout.after.total} on conversations it had never seen`);
     expect(visible).toContain(`replies got ${r.length.find((l) => l.label.startsWith("Standard"))!.percent}% longer`);
     expect(visible).toContain("Many 'AI problems' are really unclear rules.");
@@ -260,6 +259,12 @@ describe("story layer and plain English", () => {
     expect(html).toContain("not tested in this group");
   });
 
+  it("hero label for the hidden-mistake runs, and nothing says 42 distinct mistakes", () => {
+    expect(index.headline.find((h) => h.id === "planted")!.label).toBe("Practice chats with a hidden mistake: the AI grader caught every one");
+    const seen = html.replace(/<[^>]+>/g, " ");
+    expect(seen).not.toMatch(/hidden (test )?mistakes (the|caught)|deliberate mistakes/i);
+  });
+
   it("colours: all-passed teal, glow variables, and no glow on tables, diffs or Details", () => {
     const css = text("app", "globals.css");
     expect(css).toMatch(/:root \{[^}]*--ok: #00a388/i);
@@ -268,6 +273,9 @@ describe("story layer and plain English", () => {
     expect(css).toContain("rgba(0, 163, 136, 0.12)");
     expect(css).toMatch(/@media \(hover: hover\)/);
     expect(css).toMatch(/prefers-reduced-motion: no-preference/);
+    expect(css).toContain("translateY(-3px)");
+    expect(css).toContain("inset 0 1px 0 rgba(255, 255, 255, 0.9)");
+    expect(css).toContain("inset 0 1px 0 rgba(255, 255, 255, 0.06)");
     for (const f of ["Dashboard.tsx", "DiffBlock.tsx"]) expect(text("app", "dashboard", f), f).not.toMatch(/<(?:table|details|pre)[^>]*(?<![-\w])(?:card|card-glow|shadow-card)(?![-\w])/);
   });
 

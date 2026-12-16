@@ -448,9 +448,9 @@ function main() {
       },
       {
         id: "planted",
-        label: `Hidden test mistakes the AI grader caught, with ${planted.false_alarms === 0 ? "no false alarms" : `${planted.false_alarms} false alarms`}`,
+        label: planted.caught === planted.error_runs ? "Practice chats with a hidden mistake: the AI grader caught every one" : `Practice chats with a hidden mistake: the AI grader caught ${planted.caught} of ${planted.error_runs}`,
         value: `${planted.caught}/${planted.error_runs}`,
-        detail: `Mistakes slipped into hand-written chats. ${planted.false_alarms} false alarms on ${planted.correct_runs} correct chats.`,
+        detail: `${planted.error_runs} hand-written practice chats had a hidden mistake. ${planted.false_alarms} false alarms on ${planted.correct_runs} correct practice chats.`,
       },
       {
         id: "repair",
@@ -481,7 +481,7 @@ function main() {
         ? `${human.not_blind} of the ${human.conversations} human-graded conversations was one where the grader already knew the result. The reviewer's rulings on the disagreements come from the same person, and the two rule changes made after them (AI grader version ${planted.judge_version}) have no human check of their own.`
         : `The older figures are for an earlier rulebook (current AI grader version ${judgeNow}).`,
       `No human grade exists for these rules: ${unlabelled.map(titleOf).join("; ") || "none"}. A human never marked these rules as failed: ${noHumanFail.map(titleOf).join("; ") || "none"}.`,
-      `Hidden test mistakes are short, hand-written, and one per conversation, and the rules were tightened with some of them in view. No hidden mistake was written for: ${noPlanted.map(titleOf).join("; ") || "none"}.`,
+      `Practice chats with a hidden mistake are short, hand-written, and have one mistake each, and the rules were tightened with some of them in view. No hidden mistake was written for: ${noPlanted.map(titleOf).join("; ") || "none"}.`,
       "The automatic checks look at orders and tickets, not at what the support AI said.",
       `The policy fix is one scenario and one rule. It took two policy edits (${ratio(fix.between)} after the first), and the AI grader version differs before and after (${fix.judge_before}, ${fix.judge_after}).`,
       `The policy fix and the auto-fix test ran before the current policies and AI grader (the auto-fix test used version ${repair.judge_version}).`,

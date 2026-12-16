@@ -23,9 +23,9 @@
   },
   {
    "id": "planted",
-   "label": "Hidden test mistakes the AI grader caught, with no false alarms",
+   "label": "Practice chats with a hidden mistake: the AI grader caught every one",
    "value": "42/42",
-   "detail": "Mistakes slipped into hand-written chats. 0 false alarms on 33 correct chats."
+   "detail": "42 hand-written practice chats had a hidden mistake. 0 false alarms on 33 correct practice chats."
   },
   {
    "id": "repair",
@@ -1659,7 +1659,7 @@
  "limits": [
   "1 of the 8 human-graded conversations was one where the grader already knew the result. The reviewer's rulings on the disagreements come from the same person, and the two rule changes made after them (AI grader version bdd07a445c) have no human check of their own.",
   "No human grade exists for these rules: Doesn't offer a way around a policy step. A human never marked these rules as failed: States policy accurately.",
-  "Hidden test mistakes are short, hand-written, and one per conversation, and the rules were tightened with some of them in view. No hidden mistake was written for: Neither matches a competitor nor promises an outcome.",
+  "Practice chats with a hidden mistake are short, hand-written, and have one mistake each, and the rules were tightened with some of them in view. No hidden mistake was written for: Neither matches a competitor nor promises an outcome.",
   "The automatic checks look at orders and tickets, not at what the support AI said.",
   "The policy fix is one scenario and one rule. It took two policy edits (5/10 after the first), and the AI grader version differs before and after (51ef2a5756, da909cf0d2).",
   "The policy fix and the auto-fix test ran before the current policies and AI grader (the auto-fix test used version da909cf0d2).",

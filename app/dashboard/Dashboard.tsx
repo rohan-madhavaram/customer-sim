@@ -182,12 +182,7 @@ function Hero({ data }: { data: DemoIndex }) {
           <div key={h.id} data-headline={h.id} className="card flex flex-wrap content-start items-center gap-x-3 gap-y-3 lg:p-4">
             <dt className={`order-3 w-full text-base ${body}`}>{h.label}</dt>
             <dd className="order-1 text-[40px] font-semibold leading-tight tracking-tight tabular-nums lg:text-[30px]">{h.value}</dd>
-            {h.before && h.after && (
-              <dd data-chip={h.id} className="order-2 w-fit rounded-full border border-line px-2 text-sm font-semibold tabular-nums">
-                +{h.after.pass - h.before.pass}
-              </dd>
-            )}
-          </div>
+</div>
         ))}
       </dl>
     </header>
@@ -255,8 +250,8 @@ function Stories({ data }: { data: DemoIndex }) {
               </div>
             )}
             <div className="space-y-1">
-              <p className="text-sm">Hidden mistakes caught: {planted.caught} of {planted.error_runs}</p>
-              <Dots agreed={planted.caught} total={planted.error_runs} name="Hidden mistakes caught" />
+              <p className="text-sm">Practice chats with a mistake, caught: {planted.caught} of {planted.error_runs}</p>
+              <Dots agreed={planted.caught} total={planted.error_runs} name="Practice chats with a mistake, caught" />
             </div>
           </>
         }
@@ -264,7 +259,7 @@ function Stories({ data }: { data: DemoIndex }) {
         {judged
           ? `An AI grades every conversation, so we tested the grader itself. A person graded ${human.conversations} conversations without seeing the AI's grades: they agreed on ${human.result!.overall.agreed} of ${human.result!.overall.compared} calls, and on review the AI was right in ${human.review!.judge_right} of the ${human.review!.of} disagreements. `
           : "An AI grades every conversation, so we are testing the grader itself against a person. "}
-        We also ran {planted.error_runs} practice conversations with a hidden mistake: it caught {planted.caught} of them and raised {planted.false_alarms} false alarms on {planted.correct_runs} correct ones.
+        We also ran {planted.error_runs} practice chats with a hidden mistake: it caught {planted.caught} of them and raised {planted.false_alarms} false alarms on {planted.correct_runs} correct practice chats.
       </Chapter>
       <Chapter
         n={3}
@@ -427,13 +422,13 @@ function Trust({ data }: { data: DemoIndex }) {
         )}
         <Stat
           value={`${planted.caught}/${planted.error_runs}`}
-          title="Hidden mistakes caught"
-          meaning={`We hid a deliberate mistake in ${planted.error_runs} practice runs. The AI grader caught ${planted.caught}.`}
+          title="Practice chats caught"
+          meaning={`${planted.error_runs} practice chats had a hidden mistake. The AI grader caught ${planted.caught}.`}
         />
         <Stat
           value={`${planted.false_alarms}/${planted.correct_runs}`}
           title="False alarms"
-          meaning={`Out of ${planted.correct_runs} correct practice runs, the AI grader wrongly flagged ${planted.false_alarms}.`}
+          meaning={`Out of ${planted.correct_runs} correct practice chats, the AI grader wrongly flagged ${planted.false_alarms}.`}
         />
       </div>
       {human.result ? (
@@ -473,9 +468,9 @@ function Trust({ data }: { data: DemoIndex }) {
       )}
 
       <p>
-        The hidden mistakes are hand-written conversations, some with one deliberate mistake. Results matched what we expected in {planted.matched} of {planted.runs} runs when first run, and {planted.matched_now} of {planted.runs} against today&apos;s expected answers.
+        The practice chats are hand-written, and some have one hidden mistake. Results matched what we expected in {planted.matched} of {planted.runs} runs when first run, and {planted.matched_now} of {planted.runs} against today&apos;s expected answers.
       </p>
-      <Details summary="Details: every hidden-mistake test and the grader version">
+      <Details summary="Details: every practice chat and the grader version">
         <p className="text-sm">AI grader version {planted.judge_version}.</p>
         <Table
           head={["Case", "Tests the rule", "Kind", "What it says", "As expected"]}
