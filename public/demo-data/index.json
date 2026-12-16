@@ -3,13 +3,21 @@
  "headline": [
   {
    "id": "policy",
-   "label": "Worst failure in one scenario: fixed by two policy edits, agent prompt untouched",
+   "label": "Policy fix, prompt untouched",
+   "before": {
+    "pass": 0,
+    "total": 10
+   },
+   "after": {
+    "pass": 10,
+    "total": 10
+   },
    "value": "0/10 → 10/10",
    "detail": "The agent had offered to skip a safety check. 10 tries before the fix and 10 after, in one scenario (runs of 2026-12-10)."
   },
   {
    "id": "agreement",
-   "label": "Judge agreed with blind human grading",
+   "label": "Judge vs blind human grading",
    "value": "37/40",
    "detail": "A person graded 8 conversations without seeing the judge's verdicts. 40 verdicts compared."
   },
@@ -21,7 +29,15 @@
   },
   {
    "id": "repair",
-   "label": "Unseen (held-out) scenarios after self-repair",
+   "label": "Unseen scenarios after self-repair",
+   "before": {
+    "pass": 0,
+    "total": 15
+   },
+   "after": {
+    "pass": 15,
+    "total": 15
+   },
    "value": "0/15 → 15/15",
    "detail": "A fault planted on purpose was found and fixed automatically. These 15 runs were never shown to the fixer."
   }

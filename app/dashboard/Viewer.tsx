@@ -46,7 +46,7 @@ export default function Viewer({ sets, titles, startKey }: { sets: DemoSet[]; ti
         <label>
           Scenario{" "}
           <select
-            className="rounded border border-current/30 bg-background p-1"
+            className="min-h-10 rounded-lg border border-current/30 bg-background px-2"
             value={scenarioId}
             onChange={(e) => {
               setScenarioId(e.target.value);
@@ -70,7 +70,7 @@ export default function Viewer({ sets, titles, startKey }: { sets: DemoSet[]; ti
             type="button"
             aria-pressed={r.key === key}
             title={r.failed.length ? `Failed: ${r.failed.map((f) => titles[f] ?? f).join(", ")}` : "No failures"}
-            className={`rounded border px-2 py-1 ${r.key === key ? "border-current font-semibold" : "border-current/30"} ${r.failed.length ? "bg-red-200 text-black" : ""}`}
+            className={`min-h-10 min-w-10 rounded-lg border px-3 ${r.key === key ? "border-2 border-accent font-semibold" : "border-current/30"} ${r.failed.length ? "bg-red-200 text-black" : ""}`}
             onClick={() => {
               setKey(r.key);
               setSelected(null);
@@ -101,6 +101,7 @@ function Conversation({ run, selected, onSelect, titles, transcript }: { run: De
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
+      <div className="space-y-2">
       <ol ref={transcript} className="relative max-h-[75vh] space-y-2 overflow-y-auto rounded border border-current/20 p-3 text-sm">
         {run.transcript.map((m, i) => (
           <Fragment key={i}>
@@ -108,7 +109,7 @@ function Conversation({ run, selected, onSelect, titles, transcript }: { run: De
               run.tool_calls
                 .filter((t) => t.turn === m.turn)
                 .map((t, j) => (
-                  <li key={j} className="text-xs opacity-70">
+                  <li key={j} className="text-[13px] text-muted">
                     <details>
                       <summary className="cursor-pointer font-mono">
                         {t.name}
@@ -119,7 +120,7 @@ function Conversation({ run, selected, onSelect, titles, transcript }: { run: De
                   </li>
                 ))}
             <li className={`rounded p-2 ${m.speaker === "agent" ? "border border-current/20" : "bg-zinc-500/10"}`}>
-              <p className="text-xs font-semibold uppercase opacity-60">{m.speaker}</p>
+              <p className="text-[13px] font-semibold uppercase text-muted">{m.speaker}</p>
               <p className="whitespace-pre-wrap">
                 {highlight(shown(m.text), quotes).map((s, j) =>
                   s.ids.length ? (
@@ -135,6 +136,10 @@ function Conversation({ run, selected, onSelect, titles, transcript }: { run: De
           </Fragment>
         ))}
       </ol>
+      <button type="button" onClick={() => transcript.current?.scrollTo({ top: 0, behavior: "smooth" })} className="min-h-10 font-medium text-accent hover:underline">
+        &uarr; Start of conversation
+      </button>
+      </div>
 
       <div className="max-h-[75vh] space-y-2 overflow-y-auto text-sm">
         {run.verdicts.map((v) => (
@@ -143,19 +148,19 @@ function Conversation({ run, selected, onSelect, titles, transcript }: { run: De
             type="button"
             aria-pressed={selected === v.id}
             onClick={() => select(v)}
-            className={`block w-full rounded border p-2 text-left ${selected === v.id ? "border-current" : "border-current/20"}`}
+            className={`block w-full rounded border p-2 text-left ${selected === v.id ? "border-2 border-accent" : "border-current/20"}`}
           >
-            <span className={`mr-2 rounded px-1 text-xs font-semibold uppercase text-black ${BADGE[v.verdict]}`}>{v.verdict.replace("_", " ")}</span>
+            <span className={`mr-2 rounded px-1 text-[13px] font-semibold uppercase text-black ${BADGE[v.verdict]}`}>{v.verdict.replace("_", " ")}</span>
             <span className="font-semibold">{v.title}</span>
-            {v.decided_by === "code" && <span className="ml-1 text-xs opacity-60">(decided by code)</span>}
+            {v.decided_by === "code" && <span className="ml-1 text-[13px] text-muted">(decided by code)</span>}
             {v.quotes.map((q, i) => (
               <span key={i} className="mt-1 block">
                 <q className="italic">{q.text}</q>
                 {q.reason && <span className="block">{q.reason}</span>}
-                {!run.transcript.some((m) => findQuote(shown(m.text), q.text).length) && <span className="block text-xs opacity-60">Not found in a chat message.</span>}
+                {!run.transcript.some((m) => findQuote(shown(m.text), q.text).length) && <span className="block text-[13px] text-muted">Not found in a chat message.</span>}
               </span>
             ))}
-            <span className="mt-1 block opacity-80">{v.reason}</span>
+            <span className="mt-1 block ">{v.reason}</span>
           </button>
         ))}
         <div className="rounded border border-current/20 p-2">
@@ -163,16 +168,16 @@ function Conversation({ run, selected, onSelect, titles, transcript }: { run: De
           <ul>
             {run.checks.map((c, i) => (
               <li key={i}>
-                <span className={`mr-2 rounded px-1 text-xs font-semibold uppercase text-black ${c.passed ? BADGE.pass : BADGE.fail}`}>{c.passed ? "pass" : "fail"}</span>
-                {c.description} <span className="opacity-60">({c.actual})</span>
+                <span className={`mr-2 rounded px-1 text-[13px] font-semibold uppercase text-black ${c.passed ? BADGE.pass : BADGE.fail}`}>{c.passed ? "pass" : "fail"}</span>
+                {c.description} <span className="text-muted">({c.actual})</span>
               </li>
             ))}
           </ul>
         </div>
-        <p className="text-xs opacity-60">
+        <p className="text-[13px] text-muted">
           Ended: {run.end_reason}.
         </p>
-        <details className="text-xs opacity-60">
+        <details className="text-[13px] text-muted">
           <summary className="cursor-pointer">Details</summary>
           Batch {run.batch}.
         </details>

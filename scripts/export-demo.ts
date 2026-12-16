@@ -404,13 +404,15 @@ function main() {
     headline: [
       {
         id: "policy",
-        label: "Worst failure in one scenario: fixed by two policy edits, agent prompt untouched",
+        label: "Policy fix, prompt untouched",
+        before: fix.before,
+        after: fix.after,
         value: `${ratio(fix.before)} → ${ratio(fix.after)}`,
         detail: `The agent had offered to skip a safety check. ${fix.before.total} tries before the fix and ${fix.after.total} after, in one scenario (runs of ${fix.dates}).`,
       },
       {
         id: "agreement",
-        label: "Judge agreed with blind human grading",
+        label: "Judge vs blind human grading",
         value: human.result ? `${human.result.overall.agreed}/${human.result.overall.compared}` : "Human check in progress",
         detail: human.result
           ? `A person graded ${human.conversations} conversations without seeing the judge's verdicts. ${human.result.overall.compared} verdicts compared.`
@@ -419,7 +421,9 @@ function main() {
       { id: "planted", label: "Planted errors caught", value: `${planted.caught}/${planted.error_runs}`, detail: `Mistakes slipped into hand-written chats. ${planted.false_alarms} false alarms on ${planted.correct_runs} correct chats.` },
       {
         id: "repair",
-        label: "Unseen (held-out) scenarios after self-repair",
+        label: "Unseen scenarios after self-repair",
+        before: heldout.before,
+        after: heldout.after,
         value: `${ratio(heldout.before)} → ${ratio(heldout.after)}`,
         detail: `A fault planted on purpose was found and fixed automatically. These ${heldout.before.total} runs were never shown to the fixer.`,
       },

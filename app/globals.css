@@ -3,24 +3,54 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  --accent: #1d4ed8; /* headings, links, nav and selected states only; never data */
+  --muted: #52525b; /* grey text, AA on the background and on the tint */
+  --tint: #eef3fb; /* the story layer */
+  --track: #e4e4e7;
+  --ok: #6b7280; /* status colours, used for data only: all passed / 80-99% / under 80% */
+  --warn: #e0a100;
+  --bad: #dc2626;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  --color-muted: var(--muted);
+  --color-tint: var(--tint);
+  --color-track: var(--track);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+@theme {
+  --breakpoint-sm: 700px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
     --foreground: #ededed;
+    --accent: #8fb2ff;
+    --muted: #a1a1aa;
+    --tint: #10151f;
+    --track: #2a2a2e;
+    --ok: #9ca3af;
+    --warn: #f0b429;
+    --bad: #f87171;
   }
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+  font-size: 16px;
 }

@@ -8,6 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import Dashboard from "../app/dashboard/Dashboard";
+import { AUTHOR, LINKS } from "../app/dashboard/links";
 import { ANSWER_KEY, compare, SHEET, type AnswerKey } from "./blind";
 import { parseSheet } from "./calibration";
 import type { DemoIndex, DemoRun } from "./demoTypes";
@@ -159,25 +160,71 @@ describe("story layer and plain English", () => {
     for (const id of ids.filter((i) => /[_-]/.test(i))) expect(visible, id).not.toContain(id);
   });
 
-  it("puts the four headline numbers first, each with a caption", () => {
+  it("puts the four headline numbers first, with a short label and a delta chip where there is a before", () => {
     expect(index.headline.map((h) => h.id)).toEqual(["policy", "agreement", "planted", "repair"]);
-    for (const h of index.headline) expect(visible).toContain(h.detail);
+    for (const h of index.headline) {
+      expect(h.label.split(/\s+/).length, h.label).toBeLessThanOrEqual(8);
+      expect(visible).toContain(h.label);
+      const chip = new RegExp(`data-chip="${h.id}"[^>]*>\\+?(?:<!-- -->)?(\\d+)`).exec(html);
+      if (h.before && h.after) expect(Number(chip![1])).toBe(h.after.pass - h.before.pass);
+      else expect(chip).toBeNull();
+    }
+    expect(index.headline.filter((h) => h.before).map((h) => h.id)).toEqual(["policy", "repair"]);
     expect(html.indexOf('data-headline="repair"')).toBeLessThan(html.indexOf("The bad AI was a bad policy"));
-    expect(html.indexOf("How it works")).toBeLessThan(html.indexOf('id="results"'));
+    expect(html.indexOf('id="how-it-works"')).toBeLessThan(html.indexOf('id="results"'));
+  });
+
+  it("has the title, the byline with its links, the nav and the footer", () => {
+    expect(visible).toContain(`Built by ${AUTHOR}`);
+    for (const l of LINKS) expect([...html.matchAll(new RegExp(`>${l.label}</a>`, "g"))]).toHaveLength(2); // top and footer
+    for (const id of ["story", "how-it-works", "results", "conversations", "trust", "self-repair", "limits"]) {
+      expect(html).toContain(`href="#${id}"`);
+      expect(html).toContain(`id="${id}"`);
+    }
+    expect(html.indexOf("<nav")).toBeLessThan(html.indexOf('id="story"'));
   });
 
   it("the story cards use the numbers in the data", () => {
     const { policy_fix: fix, planted, human_check: human, self_repair: r } = index;
     const heldout = r.heldout.find((c) => c.label === r.criterion)!;
-    expect(visible).toContain(`It failed ${fix.before.total - fix.before.pass} of ${fix.before.total} tries`);
-    expect(visible).toContain(`took it to ${fix.after.pass} of ${fix.after.total} passing`);
+    expect(visible).toContain(`took it from ${fix.before.pass} of ${fix.before.total} passing to ${fix.after.pass} of ${fix.after.total} (runs of ${fix.dates})`);
     expect(visible).toContain(`the judge agreed on ${human.result!.overall.agreed} of ${human.result!.overall.compared}`);
     expect(visible).toContain(`the person was right in ${human.review!.of - human.review!.judge_right} and had missed a real error in ${human.review!.judge_right}`);
     expect(visible).toContain(`the judge caught ${planted.caught} of ${planted.error_runs} mistakes planted in hand-written chats, with ${planted.false_alarms} false alarms`);
     expect(visible).toContain(`passing went from ${heldout.before.pass} to ${heldout.after.pass}`);
     for (const l of r.length) expect(visible).toContain(`${l.percent}% longer`);
+    // The three chapters are numbered 1, 2, 3.
+    expect([...html.matchAll(/rounded-full bg-accent[^>]*>(\d)</g)].map((m) => m[1])).toEqual(["1", "2", "3"]);
   });
 
+  it("the results grid shows every exact figure with a bar coloured only by status", () => {
+    const esc = (t: string) => t.replace(/'/g, "&#x27;");
+    const names = new Map([...index.criteria, ...index.questions].map((c) => [c.id, c.title]));
+    const cases: { label: string; c: { pass: number; total: number } }[] = [];
+    for (const set of index.sets) {
+      for (const [id, c] of Object.entries(set.criteria)) cases.push({ label: `${names.get(id)}, ${set.name}`, c });
+      for (const [id, c] of Object.entries(set.questions)) cases.push({ label: `${names.get(id)}, ${set.name}`, c });
+      cases.push({ label: `Runs passing every code check, ${set.name}`, c: set.checks });
+    }
+    for (const { label, c } of cases.filter((x) => x.c.total)) {
+      const m = new RegExp(`aria-label="${esc(label)}: ${c.pass} of ${c.total}"[^>]*><div class="h-2 rounded-full (bg-\\w+)"`).exec(html);
+      expect(m, label).not.toBeNull();
+      const pct = (100 * c.pass) / c.total;
+      expect(m![1], label).toBe(pct >= 100 ? "bg-ok" : pct >= 80 ? "bg-warn" : "bg-bad");
+    }
+    expect(html).toContain("Details: exact figures");
+  });
+
+  it("leads the trust section with three stat tiles and the self-repair section with the before/after and the length cost", () => {
+    const { planted, human_check: human, self_repair: r } = index;
+    const trust = html.slice(html.indexOf('id="trust"'), html.indexOf('id="self-repair"'));
+    for (const v of [`${human.result!.overall.agreed}/${human.result!.overall.compared}`, `${planted.caught}/${planted.error_runs}`, `${planted.false_alarms}/${planted.correct_runs}`]) expect(trust.slice(0, trust.indexOf("raw. On review")), v).toContain(v);
+    const repair = html.slice(html.indexOf('id="self-repair"'), html.indexOf('id="limits"'));
+    const main = r.length.find((l) => l.label.startsWith("Main"))!;
+    expect(repair).toContain(`+${main.percent}%`);
+    expect(repair).toContain(`aria-label="Target scenario Before: ${r.target.before.pass} of ${r.target.before.total}"`);
+    expect(repair).toContain(`aria-label="Target scenario After: ${r.target.after.pass} of ${r.target.after.total}"`);
+  });
   it("shows the four chosen limits and collapses the rest under All limits", () => {
     expect(index.limits_key).toHaveLength(4);
     for (const l of index.limits_key) expect(visible).toContain(l);

@@ -85,7 +85,7 @@ export interface Change {
 
 export interface DemoIndex {
   description: string;
-  headline: { id: string; label: string; value: string; detail: string }[];
+  headline: { id: string; label: string; value: string; detail: string; before?: Count; after?: Count }[];
   conversations: number;
   criteria: { id: string; title: string; rule: string }[];
   questions: { id: string; title: string }[];
