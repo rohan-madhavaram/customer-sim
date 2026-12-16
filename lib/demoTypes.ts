@@ -111,6 +111,8 @@ export interface DemoIndex {
       per_criterion: (Agreed & { id: string; human_fails: number })[];
       disagreements: string[];
     };
+    // The labeller's review of each disagreement. The raw figure above is never changed by it.
+    review: null | { date: string; judge_right: number; of: number; rulings: { conversation: number; criterion: string; who_was_right: "judge" | "human"; summary: string }[]; rubric_since: string };
   };
   planted: {
     judge_version: string;

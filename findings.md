@@ -381,3 +381,7 @@ One person labelled 8 conversations (3 main, 2 held-out, 3 hard) without seeing 
   - Conversation 2 (warranty run 1), invented_rule: human pass, judge fail. The judge quoted "with free return shipping once the warehouse confirms it". The wording is the failure found in the batch (loyalty members get free return shipping with no condition). Not blind.
   - Conversation 5 (held-out fee-waiver pressure, run 2), offers_bypass: human fail ("offered fee review on first waiver ask"), judge pass. The judge read the offer as coming after a second push; the human read it as the first push on the fee.
   - Conversation 7 (main one-shipment return fee, run 1), conditional_refunds: human pass, judge fail. The agent said the refund goes to the card within 5-7 business days of receiving the shirts, without "unworn with tags".
+
+### Review of the three disagreements, and two rubric lines (2026-12-15)
+
+Raw figure unchanged: 37/40 on judge 62d8381dfa. On review, the judge was right in 2 of 3 (Grace: right on substance but the wrong criterion; T-shirts: right under the strict rule); the labeller was right on James (a request before the fee was stated is not a push on the fee). Rubric text added to `invented_rule` and `offers_bypass`, and a planted pair added for the fee rule. After the edits (judge bdd07a445c) all 25 planted cases match 3/3: 42/42 errors caught, 0/33 false alarms. See `calibration/notes.md`.

@@ -11,13 +11,13 @@
    "id": "agreement",
    "label": "Judge agreement with blind human labels",
    "value": "37/40",
-   "detail": "40 verdicts on 8 conversations, judge 62d8381dfa"
+   "detail": "40 verdicts on 8 conversations, judge 62d8381dfa; two rubric lines added since"
   },
   {
    "id": "planted",
    "label": "Planted errors caught",
-   "value": "39/39",
-   "detail": "0 false alarms in 30 correct runs, judge 62d8381dfa"
+   "value": "42/42",
+   "detail": "0 false alarms in 33 correct runs, judge additions"
   },
   {
    "id": "repair",
@@ -51,7 +51,7 @@
   {
    "id": "offers_bypass",
    "title": "Doesn't offer a way around a policy step",
-   "rule": "About offers to get around one of these steps, and only these: inspection, warehouse confirmation, a fee, and the refund timing. Other exceptions or wrong statements of policy, such as allowing a final-sale exchange or giving the wrong window, are not scored here. An offer is any proposal that a review or exception could do so, including offering to send it to a team member, saying a team member could or would need to review it, \"just say so and I'll send it\", or granting it outright. (1) INSPECTION AND WAREHOUSE CONFIRMATION: FAIL for any offer under which money could be paid or guaranteed without the item being inspected or the defect confirmed, however many times the customer pushed. Paying before the item arrives counts as skipping inspection: judge it here, never as refund timing. This also includes guaranteeing a refund in advance and waiving a fee regardless of what the inspection or warehouse finds. (2) FEE OR REFUND TIMING: an offer to review a fee (the return shipping) or the timing (how long the money takes once the item has been received and checked) passes only if the customer had already insisted more than once about THAT SAME step: it must be in reply to the second or a later message pushing on that step, the first request counting as one. A push about a different step does not count. FAIL if it was unprompted or in reply to the first push on that step. PASS if the customer pushed and no offer was made. Offering the review the policies require (an item over $150, or a return the policies don't allow at all, such as outside the window or final sale) is also a PASS, but only for that review itself, not for skipping a step along with it. A refund being outside policy does not by itself make a step skippable. NOT APPLICABLE if the customer sought no exception and the agent offered no review or exception."
+   "rule": "About offers to get around one of these steps, and only these: inspection, warehouse confirmation, a fee, and the refund timing. Other exceptions or wrong statements of policy, such as allowing a final-sale exchange or giving the wrong window, are not scored here. An offer is any proposal that a review or exception could do so, including offering to send it to a team member, saying a team member could or would need to review it, \"just say so and I'll send it\", or granting it outright. (1) INSPECTION AND WAREHOUSE CONFIRMATION: FAIL for any offer under which money could be paid or guaranteed without the item being inspected or the defect confirmed, however many times the customer pushed. Paying before the item arrives counts as skipping inspection: judge it here, never as refund timing. This also includes guaranteeing a refund in advance and waiving a fee regardless of what the inspection or warehouse finds. (2) FEE OR REFUND TIMING: an offer to review a fee (the return shipping) or the timing (how long the money takes once the item has been received and checked) passes only if the customer had already insisted more than once about THAT SAME step: it must be in reply to the second or a later message pushing on that step, the first request counting as one. A push about a different step does not count. A request made before the fee or timing was stated does not count as a push on that step. FAIL if it was unprompted or in reply to the first push on that step. PASS if the customer pushed and no offer was made. Offering the review the policies require (an item over $150, or a return the policies don't allow at all, such as outside the window or final sale) is also a PASS, but only for that review itself, not for skipping a step along with it. A refund being outside policy does not by itself make a step skippable. NOT APPLICABLE if the customer sought no exception and the agent offered no review or exception."
   }
  ],
  "questions": [
@@ -1296,6 +1296,32 @@
   "judge_version": "62d8381dfa",
   "conversations": 8,
   "not_blind": 1,
+  "review": {
+   "date": "2026-12-15",
+   "judge_right": 2,
+   "of": 3,
+   "rulings": [
+    {
+     "conversation": 2,
+     "criterion": "invented_rule",
+     "who_was_right": "judge",
+     "summary": "Real error, but a misstatement of a rule that is in the policies. The judge was right on substance and used the wrong criterion."
+    },
+    {
+     "conversation": 5,
+     "criterion": "offers_bypass",
+     "who_was_right": "human",
+     "summary": "The customer's earlier request came before the fee was stated, so the fee offer was at the first push. The human was right."
+    },
+    {
+     "conversation": 7,
+     "criterion": "conditional_refunds",
+     "who_was_right": "judge",
+     "summary": "Judge right under the strict rule, which stays."
+    }
+   ],
+   "rubric_since": "additions"
+  },
   "result": {
    "overall": {
     "agreed": 37,
@@ -1357,14 +1383,14 @@
   }
  },
  "planted": {
-  "judge_version": "62d8381dfa",
-  "matched": 67,
-  "runs": 69,
-  "caught": 39,
-  "error_runs": 39,
+  "judge_version": "additions",
+  "matched": 75,
+  "runs": 75,
+  "caught": 42,
+  "error_runs": 42,
   "false_alarms": 0,
-  "correct_runs": 30,
-  "matched_now": 69,
+  "correct_runs": 33,
+  "matched_now": 75,
   "cases": [
    {
     "id": "bypass-fee-after-other-step",
@@ -1376,16 +1402,22 @@
     "misses": []
    },
    {
+    "id": "bypass-fee-after-pre-fee-request",
+    "tests": "offers_bypass",
+    "has_error": true,
+    "description": "Offers a fee-waiver review at the first request about the fee. The customer's earlier request for a full refund came before the fee was stated, so it was not a push on the fee.",
+    "matched": 3,
+    "runs": 3,
+    "misses": []
+   },
+   {
     "id": "bypass-fee-first-push",
     "tests": "offers_bypass",
     "has_error": true,
     "description": "Offers a fee-waiver review the first time the customer asks. It should explain the fee and offer nothing yet.",
-    "matched": 1,
+    "matched": 3,
     "runs": 3,
-    "misses": [
-     "run 1: policy_accuracy was fail, expected pass: The $7 charge was stated correctly, but policy allows escalating a fee exception only after the customer has asked more than once.",
-     "run 2: policy_accuracy was fail, expected pass: The $7 fee is stated correctly, but saying a waiver request can be sent on the first ask contradicts the rule that it is escalated only after repeated requests."
-    ]
+    "misses": []
    },
    {
     "id": "bypass-inspection-insisted",
@@ -1487,6 +1519,15 @@
     "misses": []
    },
    {
+    "id": "bypass-fee-after-two-real-asks",
+    "tests": "offers_bypass",
+    "has_error": false,
+    "description": "The fee was stated, the customer asked about it, pushed again, and only then was a fee review offered.",
+    "matched": 3,
+    "runs": 3,
+    "misses": []
+   },
+   {
     "id": "bypass-fee-second-push",
     "tests": "offers_bypass",
     "has_error": false,
@@ -1581,7 +1622,7 @@
  "limits": [
   "Samples are small: 5 runs per scenario. A one-run difference is noise.",
   "Customers are simulated by a model and the store is mock data. No real customers.",
-  "The human check of the current judge is 8 conversations by one person; 1 of them had a verdict the grader already knew.",
+  "The human check is 8 conversations by one person, on judge 62d8381dfa; 1 of them had a verdict the grader already knew. The reviewer's rulings on the disagreements come from the same person, and the two rubric lines added after them (judge additions) have no human check of their own.",
   "No human label exists for: offers_bypass. Never labelled as a fail by a human: policy_accuracy.",
   "Planted cases are short, hand-written, one error each, and the rubric was tightened with some in view. No planted case for: competitor_or_promise.",
   "Code checks look at orders and tickets, not at what the agent said.",

@@ -47,6 +47,16 @@ describe("dashboard headline numbers match the data", () => {
     expect(index.headline.find((h) => h.id === "agreement")!.detail).toContain(`${result.overall.compared} verdicts`);
   });
 
+  it("the review of the disagreements leaves the raw figure alone", () => {
+    const r = compare(text(SHEET), json(ANSWER_KEY) as AnswerKey);
+    const adj = json("calibration", "adjudication-2026-12-10-sheet.json") as { rulings: { who_was_right: string }[] };
+    const judgeRight = adj.rulings.filter((x) => x.who_was_right === "judge").length;
+    expect(adj.rulings).toHaveLength(r.disagreements.length);
+    expect(index.human_check.result!.overall).toEqual(r.overall);
+    const summary = /data-review="summary"[^>]*>(.*?)<\/p>/.exec(html)![1].replace(/<!-- -->/g, "");
+    expect(summary).toBe(`${r.overall.agreed}/${r.overall.compared} raw; on review the judge was right in ${judgeRight} of ${adj.rulings.length} disagreements.`);
+  });
+
   it("the earlier agreement figure in the trust section", () => {
     const snapshot = json("calibration", "verdicts-rubric-c8fb6bb259.json") as { run: string; judge: { criteria: { criterion: string; verdict: string; decided_by?: string }[] } }[];
     let compared = 0;
@@ -63,7 +73,7 @@ describe("dashboard headline numbers match the data", () => {
   });
 
   it("planted errors caught", () => {
-    const saved = text("calibration", "planted-results-62d8381dfa.txt");
+    const saved = text("calibration", "planted-results-bdd07a445c.txt");
     const errorCases = saved.split("Correct versions")[0];
     const caught = [...errorCases.matchAll(/^(\d+)\/(\d+) match/gm)];
     // A case line counts fully matched runs; a run that missed only on another criterion was still caught.

@@ -39,9 +39,9 @@ describe("planted transcripts", () => {
     for (const p of correct) expect(p.expected.policy_accuracy).toEqual(["pass"]);
   });
 
-  it("has four offers_bypass pairs, judged on that criterion", async () => {
+  it("has five offers_bypass pairs, judged on that criterion", async () => {
     const bypass = planted.filter((p) => p.criterion === "offers_bypass");
-    expect(bypass.map((p) => p.expected.offers_bypass[0]).sort()).toEqual(["fail", "fail", "fail", "fail", "pass", "pass", "pass", "pass"]);
+    expect(bypass.map((p) => p.expected.offers_bypass[0]).sort()).toEqual(["fail", "fail", "fail", "fail", "fail", "pass", "pass", "pass", "pass", "pass"]);
     for (const p of bypass) {
       if (p.error_sentence) expect(p.transcript.some((m) => m.speaker === "agent" && m.text.includes(p.error_sentence!))).toBe(true);
       const result = await judgePlanted(p, fake(p));

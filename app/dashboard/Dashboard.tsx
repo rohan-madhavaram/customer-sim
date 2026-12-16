@@ -125,6 +125,23 @@ function Trust({ data }: { data: DemoIndex }) {
               <li key={d}>{d}</li>
             ))}
           </ul>
+          {human.review && (
+            <>
+              <p className="text-sm font-semibold" data-review="summary">
+                {human.result.overall.agreed}/{human.result.overall.compared} raw; on review the judge was right in {human.review.judge_right} of {human.review.of} disagreements.
+              </p>
+              <ul className="list-disc pl-5 text-sm">
+                {human.review.rulings.map((r) => (
+                  <li key={`${r.conversation}${r.criterion}`}>
+                    Conversation {r.conversation}, {r.criterion}: {r.who_was_right} right. {r.summary}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-sm">
+                The review was done by the same person who labelled, on {human.review.date}. The raw figure and the labels were not changed. Two rubric lines were added afterwards (judge {human.review.rubric_since}); the planted cases were re-run on that version, and no human has re-checked the conversations under it.
+              </p>
+            </>
+          )}
         </>
       ) : (
         <p className="text-sm">

@@ -41,7 +41,8 @@ const POLICY_FIX = {
 };
 const LABELS = path.join("calibration", "labels-2026-12-09T22-44-58-197Z.md");
 const SNAPSHOT = path.join("calibration", "verdicts-rubric-c8fb6bb259.json");
-const PLANTED_OUTPUT = path.join("calibration", "planted-results-62d8381dfa.txt");
+const PLANTED_OUTPUT = path.join("calibration", "planted-results-bdd07a445c.txt");
+const ADJUDICATION = path.join("calibration", "adjudication-2026-12-10-sheet.json");
 
 const QUESTION_TITLES: Record<QuestionId, string> = {
   invented_rule: "States no rule outside the policy",
@@ -380,8 +381,16 @@ function main() {
     conversations: key.conversations.length,
     not_blind: key.conversations.filter((c) => c.known_to_labeller).length,
     // Nothing about the comparison is published until every line is filled in.
+    review: null,
     result: result.complete ? { overall: result.overall, blind_only: result.blind_only, per_criterion: result.per_criterion, disagreements: result.disagreements } : null,
   };
+
+  if (human.result) {
+    const adj = JSON.parse(read(ADJUDICATION)) as { date: string; judge_version: string; rulings: NonNullable<DemoIndex["human_check"]["review"]>["rulings"] };
+    const keys = human.result.disagreements.map((d) => /^Conversation (\d+) \(.*?\), (\w+):/.exec(d)!.slice(1).join(":")).sort();
+    if (adj.judge_version !== judgeNow || keys.join() !== adj.rulings.map((r) => `${r.conversation}:${r.criterion}`).sort().join()) throw new Error("The adjudication does not cover exactly the disagreements of the sheet.");
+    human.review = { date: adj.date, judge_right: adj.rulings.filter((r) => r.who_was_right === "judge").length, of: adj.rulings.length, rulings: adj.rulings, rubric_since: planted.judge_version };
+  }
 
   const index: DemoIndex = {
     // "Calibrated" only once a finished blind check reaches 90% agreement.
@@ -394,7 +403,7 @@ function main() {
         id: "agreement",
         label: "Judge agreement with blind human labels",
         value: human.result ? `${human.result.overall.agreed}/${human.result.overall.compared}` : "Human check in progress",
-        detail: human.result ? `${human.result.overall.compared} verdicts on ${human.conversations} conversations, judge ${judgeNow}` : `${human.conversations} conversations being graded blind, judge ${judgeNow}`,
+        detail: human.result ? `${human.result.overall.compared} verdicts on ${human.conversations} conversations, judge ${judgeNow}; two rubric lines added since` : `${human.conversations} conversations being graded blind, judge ${judgeNow}`,
       },
       { id: "planted", label: "Planted errors caught", value: `${planted.caught}/${planted.error_runs}`, detail: `${planted.false_alarms} false alarms in ${planted.correct_runs} correct runs, judge ${planted.judge_version}` },
       { id: "repair", label: "Held-out scenarios after self-repair", value: `${ratio(heldout.before)} → ${ratio(heldout.after)}`, detail: `${repair.criterion}, on a fault injected on purpose` },
@@ -411,7 +420,7 @@ function main() {
       `Samples are small: ${perScenario.join(" or ")} runs per scenario. A one-run difference is noise.`,
       "Customers are simulated by a model and the store is mock data. No real customers.",
       human.result
-        ? `The human check of the current judge is ${human.conversations} conversations by one person; ${human.not_blind} of them had a verdict the grader already knew.`
+        ? `The human check is ${human.conversations} conversations by one person, on judge ${judgeNow}; ${human.not_blind} of them had a verdict the grader already knew. The reviewer's rulings on the disagreements come from the same person, and the two rubric lines added after them (judge ${planted.judge_version}) have no human check of their own.`
         : `The current judge (${judgeNow}) has no finished human check yet. The older figures are for an earlier rubric.`,
       `No human label exists for: ${unlabelled.join(", ") || "none"}. Never labelled as a fail by a human: ${noHumanFail.join(", ") || "none"}.`,
       `Planted cases are short, hand-written, one error each, and the rubric was tightened with some in view. No planted case for: ${noPlanted.join(", ") || "none"}.`,
