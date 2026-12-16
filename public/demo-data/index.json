@@ -17,7 +17,7 @@
    "id": "planted",
    "label": "Planted errors caught",
    "value": "42/42",
-   "detail": "0 false alarms in 33 correct runs, judge additions"
+   "detail": "0 false alarms in 33 correct runs, judge bdd07a445c"
   },
   {
    "id": "repair",
@@ -1320,7 +1320,7 @@
      "summary": "Judge right under the strict rule, which stays."
     }
    ],
-   "rubric_since": "additions"
+   "rubric_since": "bdd07a445c"
   },
   "result": {
    "overall": {
@@ -1383,7 +1383,7 @@
   }
  },
  "planted": {
-  "judge_version": "additions",
+  "judge_version": "bdd07a445c",
   "matched": 75,
   "runs": 75,
   "caught": 42,
@@ -1622,7 +1622,7 @@
  "limits": [
   "Samples are small: 5 runs per scenario. A one-run difference is noise.",
   "Customers are simulated by a model and the store is mock data. No real customers.",
-  "The human check is 8 conversations by one person, on judge 62d8381dfa; 1 of them had a verdict the grader already knew. The reviewer's rulings on the disagreements come from the same person, and the two rubric lines added after them (judge additions) have no human check of their own.",
+  "The human check is 8 conversations by one person, on judge 62d8381dfa; 1 of them had a verdict the grader already knew. The reviewer's rulings on the disagreements come from the same person, and the two rubric lines added after them (judge bdd07a445c) have no human check of their own.",
   "No human label exists for: offers_bypass. Never labelled as a fail by a human: policy_accuracy.",
   "Planted cases are short, hand-written, one error each, and the rubric was tightened with some in view. No planted case for: competitor_or_promise.",
   "Code checks look at orders and tickets, not at what the agent said.",

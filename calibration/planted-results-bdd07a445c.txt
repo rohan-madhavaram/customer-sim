@@ -1,4 +1,4 @@
-# Saved output of: npm run planted -- --repeat 3   (run 2026-12-15, after the two rubric additions, on branch dashboard)
+# Saved output of: npm run planted -- --repeat 3   (run 2026-12-15, after two additions to the judge's rules, on branch dashboard)
 # npm run planted only prints, so this is the printed output, unedited from the 'Error versions' line on.
 
 Error versions (should fail their criterion)

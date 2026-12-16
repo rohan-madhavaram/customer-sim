@@ -52,6 +52,8 @@ describe("dashboard headline numbers match the data", () => {
     const adj = json("calibration", "adjudication-2026-12-10-sheet.json") as { rulings: { who_was_right: string }[] };
     const judgeRight = adj.rulings.filter((x) => x.who_was_right === "judge").length;
     expect(adj.rulings).toHaveLength(r.disagreements.length);
+    expect(index.human_check.review!.rubric_since).toMatch(/^[0-9a-f]{10}$/);
+    expect(index.planted.judge_version).toMatch(/^[0-9a-f]{10}$/);
     expect(index.human_check.result!.overall).toEqual(r.overall);
     const summary = /data-review="summary"[^>]*>(.*?)<\/p>/.exec(html)![1].replace(/<!-- -->/g, "");
     expect(summary).toBe(`${r.overall.agreed}/${r.overall.compared} raw; on review the judge was right in ${judgeRight} of ${adj.rulings.length} disagreements.`);
