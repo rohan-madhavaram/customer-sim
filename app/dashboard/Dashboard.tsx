@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import type { Change, Count, DemoIndex } from "../../lib/demoTypes";
 import { AUTHOR, LINKS } from "./links";
+import DiffBlock from "./DiffBlock";
 import ThemeToggle from "./ThemeToggle";
 import Viewer from "./Viewer";
 
@@ -170,13 +171,13 @@ function Hero({ data }: { data: DemoIndex }) {
           <span>Built by {AUTHOR}</span>
           <Links />
         </div>
-        <p>{data.description}</p>
+        <p className="measure-full">{data.description}</p>
       </div>
-      <dl className="grid gap-6 sm:grid-cols-2">
+      <dl className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {data.headline.map((h) => (
-          <div key={h.id} data-headline={h.id} className={`${card} flex flex-wrap items-center gap-x-3 gap-y-2`}>
+          <div key={h.id} data-headline={h.id} className={`${card} flex flex-wrap content-start items-center gap-x-3 gap-y-2 lg:p-4`}>
             <dt className={`w-full text-sm font-medium ${muted}`}>{h.label}</dt>
-            <dd className="text-[40px] font-semibold leading-tight tracking-tight tabular-nums">{h.value}</dd>
+            <dd className="text-[40px] font-semibold leading-tight tracking-tight tabular-nums lg:text-[30px]">{h.value}</dd>
             {h.before && h.after && (
               <dd data-chip={h.id} className="w-fit rounded-full border border-line px-2 text-sm font-semibold tabular-nums">
                 +{h.after.pass - h.before.pass}
@@ -467,13 +468,7 @@ function Trust({ data }: { data: DemoIndex }) {
 function Diff({ text }: { text: string }) {
   // Changed lines only. A prompt line is a list item, so it reads "+- ..." and must not be taken for the "+++" header.
   const lines = text.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---) /.test(l));
-  return (
-    <pre className="overflow-x-auto whitespace-pre rounded-xl bg-card p-4 font-mono text-sm shadow-card">
-      {lines.map((l, i) => (
-        <div key={i} className={`min-w-max ${l.startsWith("+") ? "bg-add text-add-fg" : "bg-del text-del-fg"}`}>{l}</div>
-      ))}
-    </pre>
-  );
+  return <DiffBlock lines={lines} />;
 }
 
 function SelfRepair({ data }: { data: DemoIndex }) {
@@ -560,7 +555,7 @@ export default function Dashboard({ data }: { data: DemoIndex }) {
       <Hero data={data} />
       <Nav />
       <div className="bg-tint">
-        <div id="story" className={`${wrap} scroll-mt-16 space-y-12 py-24`}>
+        <div id="story" className={`${wrap} scroll-mt-16 space-y-12 pb-24 pt-12`}>
           <h2 className="text-accent">The story in three parts</h2>
           <Stories data={data} />
           <HowItWorks />

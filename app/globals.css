@@ -202,6 +202,11 @@ h3 {
   }
 }
 
+/* The one-liner spans the same width as the hero cards. */
+.measure-full {
+  max-width: none;
+}
+
 /* A comfortable reading width for running text. */
 p,
 li {

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Geist_Mono, Nunito_Sans } from "next/font/google";
+import { Geist_Mono, Figtree } from "next/font/google";
 import "./globals.css";
 
 // Self-hosted at build time: the browser never asks Google for a font.
-const fallbackFont = Nunito_Sans({
+const fallbackFont = Figtree({
   variable: "--font-fallback",
   subsets: ["latin"],
   display: "swap",
