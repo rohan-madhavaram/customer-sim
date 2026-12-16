@@ -141,9 +141,10 @@ function Conversation({ run, selected, onSelect, titles, transcript }: { run: De
                       </details>
                     </li>
                   ))}
-              <li data-speaker={clint ? "clint" : "customer"} className={`flex items-end gap-2 ${clint ? "flex-row-reverse" : ""}`}>
+              <li data-speaker={clint ? "clint" : "customer"} className="flex">
+                <div className={`flex min-w-0 max-w-[90%] items-end gap-2 sm:max-w-[80%] ${clint ? "ml-auto flex-row-reverse" : "mr-auto"}`}>
                 <span aria-hidden className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-semibold ${clint ? "bg-accent text-background" : "bg-foreground/20 text-foreground"}`}>{clint ? "Cl" : "C"}</span>
-                <div className={`max-w-[90%] rounded-2xl px-3 py-2 sm:max-w-[80%] ${clint ? "border border-accent/25 bg-accent/10" : "bg-foreground/10"}`}>
+                <div className={`min-w-0 rounded-2xl px-3 py-2 ${clint ? "border border-accent/25 bg-accent/10" : "bg-foreground/10"}`}>
                   <p className={`text-[13px] font-semibold ${clint ? "text-accent" : "text-muted"}`}>{clint ? "Clint (support AI)" : "Customer"}</p>
                   <p className="whitespace-pre-wrap">
                     {highlight(shown(m.text), quotes).map((s, j) =>
@@ -156,6 +157,7 @@ function Conversation({ run, selected, onSelect, titles, transcript }: { run: De
                       ),
                     )}
                   </p>
+                </div>
                 </div>
               </li>
             </Fragment>

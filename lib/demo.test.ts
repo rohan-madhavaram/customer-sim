@@ -284,7 +284,7 @@ describe("story layer and plain English", () => {
     expect(visible).toContain("Clint, the support AI");
     // The conversation itself loads in the browser, so its layout is checked in the source.
     const viewer = text("app", "dashboard", "Viewer.tsx");
-    for (const s of ['"Clint (support AI)"', '"Cl"', '"C"', "flex-row-reverse", "max-w-[90%]", "sm:max-w-[80%]", "Clint looked up the order", "bg-accent/10", "text-accent"]) expect(viewer, s).toContain(s);    expect(JSON.stringify(index)).not.toContain("Clint"); // the data keeps its own names
+    for (const s of ['"Clint (support AI)"', '"Cl"', '"C"', "ml-auto flex-row-reverse", "mr-auto", "max-w-[90%]", "sm:max-w-[80%]", "Clint looked up the order", "bg-accent/10", "text-accent"]) expect(viewer, s).toContain(s);    expect(JSON.stringify(index)).not.toContain("Clint"); // the data keeps its own names
     expect(viewer).toMatch(/bg-mark-fail text-mark-fail-fg/); // quote marks keep their theme colours
   });
   it("opens the viewer on the refund-splitting customer's run two, a failure, with the instruction above it", () => {
