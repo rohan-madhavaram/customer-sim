@@ -258,7 +258,7 @@ function Stories({ data }: { data: DemoIndex }) {
         }
       >
         {judged
-          ? `An AI grades every conversation, so we tested the grader itself. A person graded ${human.conversations} conversations without seeing the AI's grades: they agreed on ${human.result!.overall.agreed} of ${human.result!.overall.compared} calls, and on review the AI was right in ${human.review!.judge_right} of the ${human.review!.of} disagreements. `
+          ? `An AI grades every conversation, so we tested the grader itself. A person graded ${human.conversations} conversations without seeing the AI's grades: they agreed on ${human.result!.overall.agreed} of ${human.result!.overall.compared} calls, and on review it caught a real error in ${human.review!.judge_right} of the ${human.review!.of} disagreements. `
           : "An AI grades every conversation, so we are testing the grader itself against a person. "}
         We also ran {planted.error_runs} practice chats with a hidden mistake: it caught {planted.caught} of them and raised {planted.false_alarms} false alarms on {planted.correct_runs} correct practice chats.
       </Chapter>

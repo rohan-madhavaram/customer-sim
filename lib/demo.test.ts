@@ -193,7 +193,7 @@ describe("story layer and plain English", () => {
     // The date is in Details, not on the card.
     expect(visible).not.toContain(fix.dates);
     expect(html).toContain(`runs of ${fix.dates}`);
-    expect(visible).toContain(`they agreed on ${human.result!.overall.agreed} of ${human.result!.overall.compared} calls, and on review the AI was right in ${human.review!.judge_right} of the ${human.review!.of} disagreements`);
+    expect(visible).toContain(`they agreed on ${human.result!.overall.agreed} of ${human.result!.overall.compared} calls, and on review it caught a real error in ${human.review!.judge_right} of the ${human.review!.of} disagreements`);
     expect(visible).toContain(`it caught ${planted.caught} of them and raised ${planted.false_alarms} false alarms on ${planted.correct_runs} correct practice chats`);
     expect(visible).toContain(`${heldout.after.pass} of ${heldout.after.total} on conversations it had never seen`);
     expect(visible).toContain(`replies got ${r.length.find((l) => l.label.startsWith("Standard"))!.percent}% longer`);
