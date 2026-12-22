@@ -5,6 +5,6 @@ export const GITHUB_URL = "https://github.com/rohan-madhavaram/customer-sim";
 
 export const LINKS = [
   { label: "GitHub", href: GITHUB_URL },
-  { label: "Write-up", href: "" },
+  { label: "Write-up", href: "https://github.com/rohan-madhavaram/customer-sim/blob/master/WRITEUP.md" },
   { label: "2-min video", href: "" },
 ].filter((l) => l.href);

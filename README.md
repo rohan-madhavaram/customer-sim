@@ -4,6 +4,8 @@ An automated testing system for AI customer-service agents. AI-played customers 
 
 Live site: **[customer-sim-phi.vercel.app/dashboard](https://customer-sim-phi.vercel.app/dashboard)**
 
+Write-up: **[WRITEUP.md](https://github.com/rohan-madhavaram/customer-sim/blob/master/WRITEUP.md)**
+
 ## Run it locally
 
 Requires Node.js 20 or newer.
