@@ -6,6 +6,8 @@ Live site: **[customer-sim-phi.vercel.app/dashboard](https://customer-sim-phi.ve
 
 Write-up: **[WRITEUP.md](https://github.com/rohan-madhavaram/customer-sim/blob/master/WRITEUP.md)**
 
+Demo video: **[Watch on YouTube](https://www.youtube.com/watch?v=-fGtZqAsbTs)**
+
 ## Run it locally
 
 Requires Node.js 20 or newer.
